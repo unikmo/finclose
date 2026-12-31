@@ -11,10 +11,10 @@ import SiteFooter from './site-footer';
 export const metadata: Metadata = {
   metadataBase: new URL('https://finbuks.com'),
   title: {
-    default: 'Finbuks — Book Close Support',
+    default: 'Finbuks — AI Month-End Prep for EU Accounting',
     template: '%s | Finbuks'
   },
-  description: 'Choose the financial operations help you need: bookkeeping, account reconciliation, monthly close or year-end close.',
+  description: 'Prepare receipts, reconciliation, VAT working papers and month-end review exports without switching your existing accounting ledger.',
   icons: {
     icon: [{ url: '/icon.png', type: 'image/png' }],
     shortcut: '/icon.png',

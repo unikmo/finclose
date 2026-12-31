@@ -54,6 +54,9 @@ const HISTORY_GUIDANCE: Record<string, string[]> = {
     'General ledger or accounting-system export',
     'Trial balance and latest reconciliations',
     'Bank statements or bank reconciliation files',
+    'Stripe/Shopify payout reports, where supported',
+    'External payroll summary journals (Personio or local payroll tools), net salary transfers and tax payment totals for review',
+    'VAT working papers and receipt evidence',
     'Open receivables and payables',
     'Missing-receipt or unresolved-item lists, if available'
   ],
@@ -66,6 +69,8 @@ const HISTORY_GUIDANCE: Record<string, string[]> = {
   'do-bookkeeping': [
     'Prior general ledger and trial balance',
     'Bank statements and reconciliation files',
+    'Supported payment gateway exports and missing-receipt lists',
+    'External payroll summary journals and payment totals for review, if applicable',
     'Open receivables and payables',
     'Sales and purchase journals or accounting exports',
     'Chart of accounts and unresolved items'
@@ -127,8 +132,8 @@ export default function ServiceOnboarding({ serviceKey }: { serviceKey: string }
   const visibleConnectors = useMemo(() => profile ? profile.connectors.filter(c => connectorFits(profile, c, effectiveCountry)) : [], [profile, effectiveCountry]);
 
   const phases = companyInitializationRequired
-    ? ['Account', 'Company', 'Prior information', 'System connection']
-    : ['Account', 'Prior information', 'System connection'];
+    ? ['Account', 'Company', 'Prior records', 'Current sources']
+    : ['Account', 'Prior records', 'Current sources'];
   const currentPhase = !accountComplete ? 0 : companyInitializationRequired && !companyComplete ? 1 : !historyComplete ? (companyInitializationRequired ? 2 : 1) : (companyInitializationRequired ? 3 : 2);
 
   useEffect(() => {
@@ -423,33 +428,33 @@ export default function ServiceOnboarding({ serviceKey }: { serviceKey: string }
   if (!profile || !authReady) return <main className="service-start-shell"><div className="service-loading">Loading Finbuks…</div></main>;
 
   const heroText = !user
-    ? ''
+    ? 'Keep your current ledger. Bring records into Finbuks for reconciliation, exceptions and accountant review.'
     : !accountComplete
       ? 'Confirm your email, then sign in again.'
     : companyInitializationRequired && !companyComplete
-      ? 'Choose your company.'
+      ? 'Choose the company whose records you are preparing; your ledger stays unchanged.'
       : !historyComplete
         ? 'Upload your prior records.'
-        : 'Connect your current system.';
+        : 'Choose current source files or a supported read-only connection.';
 
   return (
     <main className="service-start-shell">
       <header className="service-start-nav">
         <Link href="/" className="home-brand" aria-label="Finbuks home">
           <span className="home-logo">F</span>
-          <span className="home-brand-copy"><strong>Finbuks</strong><small>Account first · company second</small></span>
+          <span className="home-brand-copy"><strong>Finbuks</strong><small>EU month-end preparation</small></span>
         </Link>
         <div className="service-nav-actions">
           {user && <span className="signed-in-as">{user.email}</span>}
           {user && <button className="nav-signout" onClick={signOut} disabled={busy}>Sign out</button>}
-          <Link href="/" className="service-back">← Change service</Link>
+          <Link href="/" className="service-back">← Choose preparation workflow</Link>
         </div>
       </header>
 
       <section className="service-start-hero compact">
         <div className="service-start-copy">
-          <span className="service-route-label">{profile.billingScope.replaceAll('_', ' ')}</span>
-          <h1>{profile.title}</h1>
+          <span className="service-route-label">Month-end prep · existing ledger</span>
+          <h1>{serviceKey === 'balance-books' ? 'Prepare your month-end' : 'Ongoing bookkeeping preparation'}</h1>
           {heroText && <p>{heroText}</p>}
         </div>
         <div className="phase-strip" aria-label="Finbuks onboarding phases">
@@ -460,7 +465,7 @@ export default function ServiceOnboarding({ serviceKey }: { serviceKey: string }
       {!user && <section className="focus-panel auth-panel">
         <div className="focus-kicker">STEP 1</div>
         <h2>{authMode === 'register' ? 'Create your account' : 'Sign in'}</h2>
-        <p className="focus-lead">Sign in, or register once.</p>
+        <p className="focus-lead">Create a Finbuks preparation workspace. No ledger migration or payroll-provider switch required.</p>
 
         <div className="auth-switch" role="tablist" aria-label="Account access">
           <button className={authMode === 'register' ? 'active' : ''} onClick={() => setAuthMode('register')}>Create account</button>
@@ -494,7 +499,7 @@ export default function ServiceOnboarding({ serviceKey }: { serviceKey: string }
         <div className="completed-line"><span>✓</span> Account · {user.email}</div>
         <div className="focus-kicker">STEP 2</div>
         <h2>Company</h2>
-        <p className="focus-lead">Use an existing company or set up a new one.</p>
+        <p className="focus-lead">Choose a company already set up in Finbuks or create its preparation profile. This does not replace your accounting company or chart of accounts.</p>
 
         {!deployment ? <div className="setup-block company-country">
           <h3>Where is the company registered?</h3>
@@ -531,8 +536,8 @@ export default function ServiceOnboarding({ serviceKey }: { serviceKey: string }
         <div className="completed-line"><span>✓</span> Account · {user.email}</div>
         {companyInitializationRequired && <div className="completed-line"><span>✓</span> Company · {deployment.company_name || 'initialized company'}</div>}
         <div className="focus-kicker">STEP {companyInitializationRequired ? '3' : '2'}</div>
-        <h2>Upload prior information</h2>
-        <p className="focus-lead">Past records show Finbuks your balances and open items.</p>
+        <h2>Collect prior records and missing evidence</h2>
+        <p className="focus-lead">Upload ledger exports, bank records, and available payout or payroll summary journals. Finbuks uses prior records to understand balances and unresolved items for review.</p>
 
         <div className="history-layout">
           <div className="history-guidance">
@@ -542,7 +547,7 @@ export default function ServiceOnboarding({ serviceKey }: { serviceKey: string }
           <div className="setup-block history-upload">
             <label><span>Prior files</span><input className="service-file" type="file" multiple accept=".xlsx,.xls,.csv,.pdf" onChange={e => setHistoryFiles(Array.from(e.target.files || []))} /></label>
             {historyFiles.length > 0 && <div className="file-count">{historyFiles.length} file{historyFiles.length === 1 ? '' : 's'} selected</div>}
-            <button className="service-primary" onClick={uploadHistory} disabled={busy || !historyFiles.length}>Upload prior information</button>
+            <button className="service-primary" onClick={uploadHistory} disabled={busy || !historyFiles.length}>Upload prior records</button>
             {linkedCompanyStage === 'NEW' && <button className="text-action" onClick={skipHistoryForNewCompany} disabled={busy}>No prior information — this is a new company</button>}
           </div>
         </div>
@@ -553,8 +558,8 @@ export default function ServiceOnboarding({ serviceKey }: { serviceKey: string }
         {companyInitializationRequired && <div className="completed-line"><span>✓</span> Company</div>}
         <div className="completed-line"><span>✓</span> Prior information {deployment.history_status === 'NOT_APPLICABLE_NEW_COMPANY' ? 'not applicable for new company' : 'received'}</div>
         <div className="focus-kicker">STEP {companyInitializationRequired ? '4' : '3'}</div>
-        <h2>Connect the current system</h2>
-        <p className="focus-lead">Choose where Finbuks reads your current records.</p>
+        <h2>Add current sources without switching ledgers</h2>
+        <p className="focus-lead">Keep DATEV, SmartAccounts, Lexoffice or Xero. Secure file upload is the default; provider-specific live connections and import formats require validation. Upload summary journals rather than employee-level payroll data.</p>
 
         <div className="connector-grid refined">
           {visibleConnectors.map(connector => (
@@ -568,14 +573,14 @@ export default function ServiceOnboarding({ serviceKey }: { serviceKey: string }
         {selectedConnector && <div className="connector-note">{selectedConnector.note}</div>}
 
         {selectedConnector?.id === 'manual-upload' && <div className="setup-block current-source">
-          <h3>Current operating source</h3>
+          <h3>Current source export</h3>
           <input className="service-file" type="file" onChange={e => setSourceFile(e.target.files?.[0] || null)} />
-          <button className="service-primary" onClick={uploadCurrentSource} disabled={busy || !sourceFile}>Send current source</button>
+          <button className="service-primary" onClick={uploadCurrentSource} disabled={busy || !sourceFile}>Upload for preparation</button>
         </div>}
       </section>}
 
       <div className="service-status-note">{note}</div>
-      <footer className="home-footer"><span>Account first</span><span>Company only when required</span><span>History before current access</span></footer>
+      <footer className="home-footer"><span>Keep your ledger</span><span>Prepare for review</span><span>Your accountant signs off</span></footer>
     </main>
   );
 }

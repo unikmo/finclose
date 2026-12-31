@@ -6,12 +6,12 @@ const SERVICES = new Set(['balance-books', 'do-bookkeeping']);
 
 const SERVICE_METADATA: Record<string, { title: string; description: string }> = {
   'balance-books': {
-    title: 'Monthly & Year-End Book Close',
-    description: 'Finbuks prepares the close. Your accountant signs off.'
+    title: 'Month-End & Year-End Prep',
+    description: 'Prepare a review package without changing your ledger. Your accountant signs off.'
   },
   'do-bookkeeping': {
-    title: 'Ongoing Bookkeeping',
-    description: 'Finbuks keeps your books current between closes.'
+    title: 'Ongoing Bookkeeping Prep',
+    description: 'Prepare transactions and supporting records for review between closes.'
   }
 };
 

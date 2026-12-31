@@ -150,3 +150,43 @@
 @media(max-width:600px){
   .home-nav,.help-hero,.pipeline,.help-secondary,.site-footer-inner{width:100%}
 }
+
+
+/* Month-end preparation: retain the approved Finbuks rail and palette. */
+.month-end-home .help-hero{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:start;gap:40px 48px}
+.month-end-home .help-intro h1{font-size:clamp(38px,4.2vw,58px);line-height:1.04;overflow-wrap:normal}
+.month-end-home .help-intro>p{max-width:none;margin-top:20px;font-size:17px;line-height:1.6}
+.month-end-home .help-intro>.prep-availability{font-size:13px;line-height:1.65;color:var(--fc-parchment-dim);margin-top:16px}
+.month-end-home .help-grid-primary{margin-top:0;align-self:start}
+.month-end-home .pipeline{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:32px 0 10px}
+.month-end-home .pipeline-step{padding-inline:6px;min-width:0}
+.month-end-home .pipeline-copy strong{font-size:17px;line-height:1.35}
+.month-end-home .pipeline-copy small{font-size:13px;line-height:1.55}
+.month-end-home .pipeline-connector{width:calc(100% - 60px)}
+.month-end-home .help-secondary{width:100%;margin-top:0}
+.prep-editorial{width:min(var(--fc-rail-main),100%);margin:0 auto;padding:44px 0;border-top:1px solid rgba(141,183,227,.2);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:42px}
+.prep-editorial h2{font-family:Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif;font-size:clamp(28px,3vw,40px);font-weight:500;line-height:1.1;margin:10px 0 16px}
+.prep-eyebrow{font-size:11px;color:var(--fc-brass);font-weight:750;letter-spacing:.08em;text-transform:uppercase}
+.prep-editorial p,.prep-editorial li{color:var(--fc-parchment-dim);font-size:15px;line-height:1.65}
+.prep-editorial p{margin:0}
+.prep-editorial-detail h3{margin:0 0 12px;font-size:17px;color:var(--fc-parchment)}
+.prep-editorial-detail ul{margin:0 0 16px;padding-left:19px}
+.prep-editorial-detail li+li{margin-top:8px}
+.prep-editorial-detail a{display:block;width:fit-content;font-size:14px;font-weight:750;color:var(--fc-brass);margin-top:12px;border-bottom:1px solid var(--fc-brass-dim);padding-bottom:3px}
+.prep-editorial-detail a:focus-visible{outline:2px solid var(--fc-brass);outline-offset:3px}
+@media(min-width:981px){.prep-editorial{width:min(var(--fc-rail-main),calc(100% - var(--fc-inset)))}}
+@media(max-width:980px){
+  .month-end-home .help-hero{grid-template-columns:1fr}
+  .month-end-home .home-nav{height:auto;min-height:84px;gap:20px;padding:12px 0;flex-wrap:wrap}
+  .month-end-home .home-menu{flex-wrap:wrap;gap:4px 16px;font-size:12px}
+  .month-end-home .home-menu a:nth-child(1){display:inline-block}
+  .prep-editorial{width:min(100% - 36px,760px)}
+}
+@media(max-width:600px){
+  .month-end-home .help-intro h1{font-size:clamp(35px,8.5vw,47px)}
+  .month-end-home .home-menu{gap:4px 16px}
+  .month-end-home .pipeline{grid-template-columns:1fr;gap:26px}
+  .month-end-home .pipeline-step{text-align:left;flex-direction:row;align-items:flex-start;padding:0}
+  .month-end-home .pipeline-node{flex:0 0 52px}
+  .prep-editorial{width:100%;grid-template-columns:1fr;gap:24px;padding:30px 0}
+}
