@@ -4,7 +4,7 @@ import { FormEvent, useState } from 'react';
 
 const topics = ['General question', 'How Finbuks works', 'Accountants and firms', 'My account', 'Privacy or data'];
 
-export default function ContactForm() {
+export default function ContactForm({ partnerDemo = false }: { partnerDemo?: boolean }) {
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [error, setError] = useState('');
 
@@ -50,20 +50,20 @@ export default function ContactForm() {
       <label>Email
         <input name="email" type="email" required maxLength={254} autoComplete="email" />
       </label>
-      <label>Topic
+      {partnerDemo ? <input type="hidden" name="topic" value="Accountants and firms" /> : <label>Topic
         <select name="topic">
           {topics.map((t) => <option key={t}>{t}</option>)}
         </select>
-      </label>
-      <label>Message
-        <textarea name="message" required minLength={2} maxLength={5000} rows={6} />
+      </label>}
+      <label>{partnerDemo ? 'Practice, client portfolio and current ledger' : 'Message'}
+        <textarea name="message" required minLength={2} maxLength={5000} rows={6} placeholder={partnerDemo ? 'Practice name, approximate client count, ledger and main month-end bottleneck' : undefined} />
       </label>
       {/* Honeypot: hidden from people, filled in by bots. */}
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="contact-hp" />
       <p className="pr-note">Please do not send bank details, passwords or full financial records here. We use your details only to answer your message.</p>
       {status === 'error' && <p role="alert" className="contact-error">{error}</p>}
       <button type="submit" className="pr-button" disabled={status === 'sending'}>
-        {status === 'sending' ? 'Sending…' : 'Send message'}
+        {status === 'sending' ? 'Sending…' : partnerDemo ? 'Request practice demo' : 'Send message'}
       </button>
     </form>
   );

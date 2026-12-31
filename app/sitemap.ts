@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { solutionDirectory } from './solutions-data';
 
 const BASE_URL = 'https://finbuks.com';
 
@@ -14,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly' as const,
       priority: page === 'legal' || page === 'privacy' ? 0.5 : 0.6
     })),
+    ...solutionDirectory.map(solution => ({ url: `${BASE_URL}/${solution.path}`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.9 })),
     ...SERVICES.map((service) => ({
       url: `${BASE_URL}/start/${service}`,
       lastModified: now,

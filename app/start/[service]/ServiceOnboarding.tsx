@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import { ONBOARDING_PRESETS, onboardingStorageKey, type OnboardingPresetKey } from '../../../lib/onboarding-presets';
 
 type Connector = {
   id: string;
@@ -96,7 +97,9 @@ function connectorFits(profile: Profile, connector: Connector, country: string) 
   return supports(connector.accountingCountries, country);
 }
 
-export default function ServiceOnboarding({ serviceKey }: { serviceKey: string }) {
+export default function ServiceOnboarding({ serviceKey, presetKey }: { serviceKey: string; presetKey?: OnboardingPresetKey }) {
+  const preset = presetKey ? ONBOARDING_PRESETS[presetKey] : undefined;
+  const deploymentStorageKey = onboardingStorageKey(serviceKey, presetKey);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [countries, setCountries] = useState<Country[]>([]);
   const [user, setUser] = useState<User | null>(null);
@@ -106,7 +109,7 @@ export default function ServiceOnboarding({ serviceKey }: { serviceKey: string }
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [verificationPassword, setVerificationPassword] = useState('');
-  const [country, setCountry] = useState('GE');
+  const [country, setCountry] = useState(preset ? preset.country : 'GE');
   const [deployment, setDeployment] = useState<Deployment | null>(null);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [selectedCompanyId, setSelectedCompanyId] = useState('');
@@ -154,7 +157,7 @@ export default function ServiceOnboarding({ serviceKey }: { serviceKey: string }
 
   useEffect(() => {
     if (!accountComplete || !user || !profile || deployment || restoring) return;
-    const stored = sessionStorage.getItem(`fincloseDeployment:${serviceKey}`);
+    const stored = sessionStorage.getItem(deploymentStorageKey);
     if (!stored) {
       if (!companyInitializationRequired) void createDeployment();
       return;
@@ -163,10 +166,11 @@ export default function ServiceOnboarding({ serviceKey }: { serviceKey: string }
     api(`/service-deployments/${stored}`)
       .then(async result => {
         setDeployment(result);
+        setSelectedConnector(profile.connectors.find(c => c.id === result.selected_connector) || null);
         if (companyInitializationRequired && !result.company_id) await loadCompanies(result.country_code || country);
         setNote('Previous onboarding session restored.');
       })
-      .catch(() => sessionStorage.removeItem(`fincloseDeployment:${serviceKey}`))
+      .catch(() => sessionStorage.removeItem(deploymentStorageKey))
       .finally(() => setRestoring(false));
   }, [user, profile]);
 
@@ -261,10 +265,10 @@ export default function ServiceOnboarding({ serviceKey }: { serviceKey: string }
       const result = await api('/service-deployments/start', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ service: serviceKey, country_code: profile.countryRequiredAtRegistration ? (selectedCountry || country) : undefined })
+        body: JSON.stringify({ service: serviceKey, country_code: profile.countryRequiredAtRegistration || Boolean(preset?.country) ? (selectedCountry || country) : undefined })
       });
       setDeployment(result);
-      sessionStorage.setItem(`fincloseDeployment:${serviceKey}`, result.deployment_id);
+      sessionStorage.setItem(deploymentStorageKey, result.deployment_id);
       if (companyInitializationRequired) {
         const existing = await loadCompanies(result.country_code || selectedCountry || country);
         setNote(existing.length ? 'Choose a previously initialized company or initialize another one.' : 'No initialized company was found for this country. Use the initialization form.');
@@ -454,7 +458,8 @@ export default function ServiceOnboarding({ serviceKey }: { serviceKey: string }
       <section className="service-start-hero compact">
         <div className="service-start-copy">
           <span className="service-route-label">Month-end prep · existing ledger</span>
-          <h1>{serviceKey === 'balance-books' ? 'Prepare your month-end' : 'Ongoing bookkeeping preparation'}</h1>
+          <h1>{preset ? `Prepare your month-end · ${preset.label}` : serviceKey === 'balance-books' ? 'Prepare your month-end' : 'Ongoing bookkeeping preparation'}</h1>
+          {preset && <div className="service-preset-summary" aria-label="Selected country and accounting workflow"><span>{preset.label}</span><span>{preset.ledger}</span></div>}
           {heroText && <p>{heroText}</p>}
         </div>
         <div className="phase-strip" aria-label="Finbuks onboarding phases">
@@ -559,13 +564,15 @@ export default function ServiceOnboarding({ serviceKey }: { serviceKey: string }
         <div className="completed-line"><span>✓</span> Prior information {deployment.history_status === 'NOT_APPLICABLE_NEW_COMPANY' ? 'not applicable for new company' : 'received'}</div>
         <div className="focus-kicker">STEP {companyInitializationRequired ? '4' : '3'}</div>
         <h2>Add current sources without switching ledgers</h2>
-        <p className="focus-lead">Keep DATEV, SmartAccounts, Lexoffice or Xero. Secure file upload is the default; provider-specific live connections and import formats require validation. Upload summary journals rather than employee-level payroll data.</p>
+        <p className="focus-lead">Keep DATEV, SmartAccounts, Lexoffice or Xero. Secure file upload is available; provider-specific live connections and import formats require validation. Upload summary journals rather than employee-level payroll data.</p>
+        {preset && <p className="focus-lead">Preferred workflow: {preset.ledger}. {preset.country ? 'Confirm the preferred provider below or choose secure file upload. No provider is connected automatically.' : 'Use separate currency files and confirm the entity’s actual jurisdiction with your adviser; cross-border is not a tax country.'}</p>}
 
         <div className="connector-grid refined">
           {visibleConnectors.map(connector => (
-            <button key={connector.id} className={`connector-card ${selectedConnector?.id === connector.id ? 'selected' : ''}`} onClick={() => chooseConnector(connector)} disabled={busy}>
+            <button key={connector.id} className={`connector-card ${(selectedConnector?.id || preset?.connector) === connector.id ? 'selected' : ''}`} onClick={() => chooseConnector(connector)} aria-pressed={(selectedConnector?.id || preset?.connector) === connector.id} disabled={busy}>
               <span className="connector-name">{connector.name}</span>
               <span className="connector-method">{connector.method}</span>
+              {!selectedConnector && preset?.connector === connector.id && <span className="connector-state">Preferred · click to confirm</span>}
               <span className={`connector-state ${connector.configured ? 'ready' : ''}`}>{connector.state.replaceAll('_', ' ')}</span>
             </button>
           ))}

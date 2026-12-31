@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import ServiceOnboarding from './ServiceOnboarding';
+import { resolveOnboardingPreset } from '../../../lib/onboarding-presets';
 
 const SERVICES = new Set(['balance-books', 'do-bookkeeping']);
 
@@ -28,7 +29,7 @@ export function generateMetadata({ params }: { params: { service: string } }): M
   };
 }
 
-export default function ServiceStartPage({ params }: { params: { service: string } }) {
+export default function ServiceStartPage({ params, searchParams }: { params: { service: string }; searchParams?: { preset?: string | string[] } }) {
   if (!SERVICES.has(params.service)) {
     return (
       <main className="service-start-shell">
@@ -40,5 +41,6 @@ export default function ServiceStartPage({ params }: { params: { service: string
     );
   }
 
-  return <ServiceOnboarding serviceKey={params.service} />;
+  const presetKey = resolveOnboardingPreset(params.service, searchParams?.preset);
+  return <ServiceOnboarding key={`${params.service}:${presetKey || 'standard'}`} serviceKey={params.service} presetKey={presetKey} />;
 }

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { solutionDirectory } from './solutions-data';
 
 export default function SiteFooter() {
   return (
@@ -17,6 +18,10 @@ export default function SiteFooter() {
             <Link href="/#payroll-payout-reconciliation">Payroll payout reconciliation</Link>
             <Link href="/#accounting-firms">For accounting firms</Link>
             <Link href="/faq">FAQ</Link>
+          </div>
+          <div>
+            <strong>Solutions</strong>
+            {solutionDirectory.map(solution => <Link key={solution.path} href={'/' + solution.path}>{solution.title}</Link>)}
           </div>
           <div>
             <strong>Legal</strong>

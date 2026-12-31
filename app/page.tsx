@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import SolutionsMenu from './solutions-menu';
 
 export const metadata: Metadata = {
   title: 'Finbuks — AI Month-End Prep for EU Accounting',
@@ -58,6 +59,7 @@ export default function Home() {
           <img src="/brand/finbuks-logo-approved-on-dark.png" alt="Finbuks" className="home-wordmark" />
         </Link>
         <nav className="home-menu" aria-label="Main navigation">
+          <SolutionsMenu />
           <Link href="/how-it-works">Month-end workflow</Link>
           <Link href="#payroll-payout-reconciliation">Payroll reconciliation</Link>
           <Link href="#accounting-firms">For accounting firms</Link>
