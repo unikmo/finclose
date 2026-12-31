@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { solutionDirectory } from './solutions-data';
 
 export default function SiteFooter() {
   return (
@@ -13,8 +14,15 @@ export default function SiteFooter() {
         <nav className="site-footer-nav" aria-label="Footer navigation">
           <div>
             <strong>Product</strong>
-            <Link href="/how-it-works">How it works</Link>
+            <Link href="/how-it-works">Month-end workflow</Link>
+            <Link href="/pricing">Pricing</Link>
+            <Link href="/#payroll-payout-reconciliation">Payroll payout reconciliation</Link>
+            <Link href="/#accounting-firms">For accounting firms</Link>
             <Link href="/faq">FAQ</Link>
+          </div>
+          <div>
+            <strong>Solutions</strong>
+            {solutionDirectory.map(solution => <Link key={solution.path} href={'/' + solution.path}>{solution.title}</Link>)}
           </div>
           <div>
             <strong>Legal</strong>
@@ -26,7 +34,7 @@ export default function SiteFooter() {
         </nav>
 
         <div className="site-footer-note">
-          <span>Finbuks prepares financial work for review.</span>
+          <span>Finbuks prepares your month-end. Your existing ledger stays in place.</span>
           <span>No automatic filing, payment or external posting.</span>
         </div>
       </div>

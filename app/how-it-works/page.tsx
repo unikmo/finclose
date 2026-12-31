@@ -1,18 +1,18 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import ReconciliationPreview from '../reconciliation-preview';
+import SecurityStrip from '../security-strip';
 
 export const metadata: Metadata = {
   title: 'How it works',
-  description: 'Five steps from sign-up to finished books and an owner-readable financial summary.',
+  description: 'Three steps from your existing records to an accountant-ready month-end preparation package.',
   alternates: { canonical: '/how-it-works' }
 };
 
 const steps = [
-  ['Choose a service', 'Book close, or ongoing bookkeeping.'],
-  ['Add your company', 'Pick a company already in Finbuks, or set it up once with the form for your country.'],
-  ['Upload prior records', 'Ledger, trial balance, bank statements, open items. This shows Finbuks your starting position.'],
-  ['Connect your current system', 'Secure file upload, or a read-only connection to your accounting system where available.'],
-  ['Review, sign off, understand', 'Finbuks prepares and flags what needs a decision. Your accountant reviews and signs off. You receive the finished books plus an Owner Financial Summary explaining sales, costs, profit or loss, cash, amounts customers owe, bills, taxes and loans in plain language.']
+  ['Collect & Chase Missing Receipts', 'Bring bank statements, supported payment gateway exports, receipts and prior ledger records into Finbuks. Flag missing documents for follow-up. Sign in, choose the relevant company and upload current records without switching systems.'],
+  ['Reconcile Bank Feeds, Gateways & EU VAT', 'Prepare matched transactions, VAT working papers and an exception list. For externally calculated payroll, include summary journals and payment records for review, not employee details or payroll calculations.'],
+  ['Export Audit-Ready Package to DATEV / SmartAccounts / Lexoffice', 'Download the evidence, proposed journals and an Owner Financial Summary for your accountant’s final review. Keep your existing ledger, including Xero. Generic file export is available; native imports and provider connections require validation. VAT worksheets are not tax filings.']
 ];
 
 export default function HowItWorks() {
@@ -23,12 +23,15 @@ export default function HowItWorks() {
           <span className="pr-logo">F</span>
           <span>Finbuks <em>How it works</em></span>
         </Link>
+        <nav className="pr-commercial-nav" aria-label="Product navigation"><Link href="/pricing">Pricing</Link><Link href="/faq">FAQ</Link></nav>
       </header>
       <section className="pr-body">
-        <h1>How it works</h1>
+        <h1>Your month-end in three steps</h1>
         <ol className="pr-list">
           {steps.map(([title, text]) => <li key={title}><strong>{title}.</strong> {text}</li>)}
         </ol>
+        <ReconciliationPreview />
+        <SecurityStrip />
         <p className="pr-note">Questions? <Link href="/faq">Read the FAQ</Link>.</p>
       </section>
     </main>

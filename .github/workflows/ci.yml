@@ -31,5 +31,8 @@ jobs:
             $errors | ForEach-Object { Write-Error $_.Message }
             exit 1
           }
-      - name: Build Vercel Next.js application
+      - name: Build production Next.js application
         run: npm run build
+
+      - name: Smoke-test solutions on the production build
+        run: node scripts/solution-http-smoke.mjs
