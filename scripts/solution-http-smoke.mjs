@@ -89,6 +89,8 @@ try {
   await partner.route('**/api/contact', route => { payload = route.request().postDataJSON(); return route.fulfill({ json: { ok: true } }); });
   await partner.goto(base + '/partners');
   await partner.locator('.solution-hero .home-cta').click();
+  await partner.waitForURL('**/contact?topic=partners');
+  await partner.getByRole('heading', { name: 'Request a practice demo' }).waitFor();
   assert.equal(await partner.locator('h1').innerText(), 'Request a practice demo');
   await partner.locator('[name="name"]').fill('QA only');
   await partner.locator('[name="email"]').fill('qa@example.invalid');
