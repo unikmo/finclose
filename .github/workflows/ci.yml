@@ -33,3 +33,6 @@ jobs:
           }
       - name: Build Vercel Next.js application
         run: npm run build
+
+      - name: Smoke-test solutions on the production build
+        run: node scripts/solution-http-smoke.mjs
