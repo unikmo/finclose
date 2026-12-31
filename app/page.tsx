@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import SolutionsMenu from './solutions-menu';
+import SecurityStrip from './security-strip';
 
 export const metadata: Metadata = {
   title: 'Finbuks — AI Month-End Prep for EU Accounting',
@@ -63,6 +64,7 @@ export default function Home() {
           <Link href="/how-it-works">Month-end workflow</Link>
           <Link href="#payroll-payout-reconciliation">Payroll reconciliation</Link>
           <Link href="#accounting-firms">For accounting firms</Link>
+          <Link href="/pricing">Pricing</Link>
           <Link href="/faq">FAQ</Link>
         </nav>
       </header>
@@ -164,6 +166,7 @@ export default function Home() {
         </div>
       </section>
 
+      <SecurityStrip />
     </main>
   );
 }

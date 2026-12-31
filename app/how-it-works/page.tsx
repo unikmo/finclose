@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import ReconciliationPreview from '../reconciliation-preview';
+import SecurityStrip from '../security-strip';
 
 export const metadata: Metadata = {
   title: 'How it works',
@@ -21,12 +23,15 @@ export default function HowItWorks() {
           <span className="pr-logo">F</span>
           <span>Finbuks <em>How it works</em></span>
         </Link>
+        <nav className="pr-commercial-nav" aria-label="Product navigation"><Link href="/pricing">Pricing</Link><Link href="/faq">FAQ</Link></nav>
       </header>
       <section className="pr-body">
         <h1>Your month-end in three steps</h1>
         <ol className="pr-list">
           {steps.map(([title, text]) => <li key={title}><strong>{title}.</strong> {text}</li>)}
         </ol>
+        <ReconciliationPreview />
+        <SecurityStrip />
         <p className="pr-note">Questions? <Link href="/faq">Read the FAQ</Link>.</p>
       </section>
     </main>

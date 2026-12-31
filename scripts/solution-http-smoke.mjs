@@ -21,7 +21,7 @@ try {
     await new Promise(resolve => setTimeout(resolve, 400));
   }
   assert.ok(ready, 'Production build did not start');
-  for (const route of ['/', ...segments.map(item => '/' + item[0]), '/sitemap.xml']) {
+  for (const route of ['/', '/pricing', '/how-it-works', ...segments.map(item => '/' + item[0]), '/sitemap.xml']) {
     const response = await fetch(base + route);
     assert.equal(response.status, 200, route);
     assert.match(await response.text(), route === '/sitemap.xml' ? /https:\/\/finbuks.com\/e-residency/ : /Finbuks/);
@@ -47,8 +47,29 @@ try {
       await page.goto(base);
       await page.locator('header .solutions-menu summary').click();
     }
+    await page.goto(base + '/pricing');
+    assert.equal(await page.locator('.pricing-card').count(), 3);
+    for (const price of ['€39','€349/year','€89','€799/year','€199','+€15/entity/month']) assert.ok((await page.locator('.pricing-grid').innerText()).includes(price), price);
+    assert.ok(await page.locator('.security-strip').isVisible());
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, 'pricing overflow');
+    for (const path of ['/how-it-works', '/e-residency']) {
+      await page.goto(base + path);
+      const preview = page.locator('#sample-preview');
+      assert.equal(await preview.locator('.sample-row:not(.sample-table-head)').count(), 2);
+      await preview.getByRole('button', { name: 'DATEV', exact: true }).click();
+      await preview.getByRole('status').filter({ hasText: 'DATEV journal view' }).waitFor();
+      await preview.getByRole('button', { name: 'Needs review', exact: true }).click();
+      await preview.getByRole('status').filter({ hasText: '1 sample transaction' }).waitFor();
+      assert.equal(await preview.locator('.sample-row:not(.sample-table-head)').count(), 1);
+      assert.match(await preview.locator('.sample-exception').innerText(), /Needs Review \(Reverse-Charge VAT\)/);
+      await preview.getByRole('button', { name: 'Auto-matched', exact: true }).click();
+      await preview.locator('.sample-tag.matched').waitFor();
+      assert.equal(await preview.locator('.sample-row:not(.sample-table-head)').count(), 1);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, path + ' sample overflow');
+    }
     await page.close();
   }
+  console.log('Pricing and zero-upload reconciliation verified on desktop and mobile');
 
   for (const [slug, , countryLabel, ledger, countryCode, connectorId] of segments.slice(0, 4)) {
     const page = await browser.newPage();

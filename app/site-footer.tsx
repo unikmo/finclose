@@ -15,6 +15,7 @@ export default function SiteFooter() {
           <div>
             <strong>Product</strong>
             <Link href="/how-it-works">Month-end workflow</Link>
+            <Link href="/pricing">Pricing</Link>
             <Link href="/#payroll-payout-reconciliation">Payroll payout reconciliation</Link>
             <Link href="/#accounting-firms">For accounting firms</Link>
             <Link href="/faq">FAQ</Link>

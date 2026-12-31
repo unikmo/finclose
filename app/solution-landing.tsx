@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import SolutionsMenu from './solutions-menu';
+import ReconciliationPreview from './reconciliation-preview';
+import SecurityStrip from './security-strip';
 import { solutions, type SolutionPath } from './solutions-data';
 
 export function solutionMetadata(path: SolutionPath): Metadata {
@@ -20,6 +22,7 @@ export default function SolutionLanding({ path }: { path: SolutionPath }) {
         <nav className="home-menu" aria-label="Main navigation">
           <SolutionsMenu />
           <Link href="/how-it-works">Month-end workflow</Link>
+          <Link href="/pricing">Pricing</Link>
           <Link href="/faq">FAQ</Link>
         </nav>
       </header>
@@ -49,6 +52,7 @@ export default function SolutionLanding({ path }: { path: SolutionPath }) {
             ))}
           </div>
         </section>
+        {path === 'e-residency' && <ReconciliationPreview />}
         <section className="solution-partner" aria-labelledby="partner-heading">
           <div>
             <p className="prep-eyebrow">Accounting practices</p>
@@ -57,6 +61,7 @@ export default function SolutionLanding({ path }: { path: SolutionPath }) {
           </div>
           <Link className="home-cta" href={page.partnerCta ? '/contact?topic=partners' : '/partners'}>{page.partnerCta ? 'Request a Practice Demo →' : 'Explore Finbuks for firms →'}</Link>
         </section>
+        <SecurityStrip />
       </article>
     </main>
   );
