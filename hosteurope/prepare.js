@@ -34,7 +34,7 @@ on('export',async()=>{
 });
 on('reuse',async()=>{el('rates').value=pretty(await post('rates',{id:el('packs').value}))});
 function sample(){
- const market=el('market').value,currency={MA:'USD',MI:'USD',TX:'USD',GE:'GEL',EE:'EUR',GB:'GBP',DE:'EUR'}[market];
+ const market=el('market').value,currency={MA:'USD',MI:'USD',TX:'USD',GE:'GEL',EE:'EUR',GB:'GBP',DE:'EUR',DK:'DKK',PL:'PLN',SE:'SEK'}[market]||'EUR';
  el('evidence').value=pretty({market,period:'2026-04',sales:[{id:'inv-1',date:'2026-04-04',net:24000,currency,invoice:'demo-1',decision:'example sign-off',registered:true,domestic:true,category:currency==='USD'?'standard-retail-goods':'standard-domestic',marketplace:false,...(currency==='USD'?{nexus:'confirmed',locality:'synthetic',localSource:'example only',localBps:market==='TX'?200:0,localFrom:'2026-04-01',localThrough:'2026-04-30'}:{}),collected:0}],remittances:[]});
  el('taxout').textContent='';
 }

@@ -1,6 +1,12 @@
 // Review-only calculations. All inputs are tax-exclusive integer minor units.
 // Category, location, registration and nexus decisions must come from a reviewer.
+// EU reference snapshot only. No historical or territorial applicability inferred.
+export const euSnapshot={AT:2000,BE:2100,DK:2500,ES:2100,FI:2550,FR:2000,IE:2300,IT:2200,LT:2100,LV:2100,NL:2100,PL:2300,PT:2300,SE:2500};
 export const rules={
+ ...Object.fromEntries(Object.entries(euSnapshot).map(([code,bps])=>[code,{
+  currency:({DK:'DKK',PL:'PLN',SE:'SEK'})[code]||'EUR',bps,
+  snapshot:'2026-07-13',source:'https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/'
+ }])),
  MA:{currency:'USD',from:'2009-08-01',bps:625,source:'https://www.mass.gov/technical-information-release/tir-09-11-change-in-rate-scope-and-computation-of-salesuse-taxes'},
  MI:{currency:'USD',from:'1994-05-01',bps:600,source:'https://www.michigan.gov/treasury/reference/rab/content/1994/revenue-administrative-bulletin-1994-3',agency:'https://www.michigan.gov/taxes/business-taxes/sales-use-tax'},
  TX:{currency:'USD',from:'1990-07-01',bps:625,source:'https://comptroller.texas.gov/transparency/local/quarterly-report/hist.php',local:'https://comptroller.texas.gov/taxes/sales/faq/local.php',rounding:'https://comptroller.texas.gov/taxes/sales/faq/collection.php'},
@@ -28,6 +34,7 @@ export function liability({market,period,sales,remittances}){
   unique(x);
   check(iso(x.date)&&x.date.slice(0,7)===period&&money(x.net)&&money(x.collected)&&x.currency===rule.currency,'sale outside period or invalid');
   const issues=[];
+  if(rule.snapshot)issues.push('reference only: verify transaction date, territory and treatment with national authority');
   if(x.date<rule.from)issues.push('date outside rule window');
   if(!evidence(x.invoice))issues.push('invoice required');
   if(x.net<0||x.collected<0)issues.push('link refund to original sale');
@@ -44,7 +51,9 @@ export function liability({market,period,sales,remittances}){
   const rateBps=issues.length?null:x.category==='exempt'?0:rule.bps+(tx?x.localBps:0);
   const expected=rateBps===null?null:round(BigInt(x.net)*BigInt(rateBps),10000n);
   if(expected!==null&&expected!==x.collected)issues.push('tax collected differs');
-  return {input:x,rateBps,expected,issues};
+  const referenceOnly=rule.snapshot&&x.category==='standard-domestic'&&x.domestic===true&&x.net>=0
+   ?round(BigInt(x.net)*BigInt(rule.bps),10000n):null;
+  return {input:x,rateBps,expected,issues,...(rule.snapshot?{referenceOnly}:{})};
  });
  let paid=0;
  for(const p of remittances){
@@ -72,7 +81,7 @@ export function rateIndex(observations){
 export function convert(row,base,rates){
  const {date,currency,amount_cents}=row;
  check(iso(date)&&money(amount_cents)&&/^[A-Z]{3}$/.test(base)&&/^[A-Z]{3}$/.test(currency),'invalid amount or currency');
- const supported=['USD','GEL','EUR','GBP','CHF','CAD'];
+ const supported=['USD','GEL','EUR','GBP','CHF','CAD','PLN','DKK','SEK'];
  if(!supported.includes(base)||!supported.includes(currency))return {...row,base,converted:null,issue:'currency precision review'};
  if(currency===base)return {...row,base,converted:amount_cents};
  const observation=rates.get([date,currency,base].join('/'));

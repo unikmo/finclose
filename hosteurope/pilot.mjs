@@ -56,6 +56,9 @@ export function pilot(v,origin,feed){
   try{
    check(req.headers.host===new URL(origin).host,'origin');
    const path=req.url.split('?')[0];
+   if(req.method==='GET'&&req.headers['next-router-prefetch']){res.writeHead(204);return res.end()}
+   if(req.method==='GET'&&['/icon.png','/brand/finbuks-icon-approved.png'].includes(path))
+    return send(200,readFileSync((path==='/icon.png'?'app':'public')+path),'image/png');
    if(req.method==='GET'&&path==='/statement'){
     v.scope((req.headers.cookie||'').match(/(?:^|; *)fb_pilot=([a-f0-9]{64})(?:;|$)/)?.[1]||'');
     const page=readFileSync('.next/server/app/prepare.html','utf8');

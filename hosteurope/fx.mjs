@@ -6,7 +6,7 @@ export function feed(file,request=fetch){
  async function lookup(date,from,to){
   const gel=[from,to].includes('GEL'),anchor=gel?'GEL':'EUR',code=from===anchor?to:from;
   check(iso(date)&&date<=new Date().toISOString().slice(0,10)&&[from,to].includes(anchor)&&
-    ['USD','EUR','CHF','GBP','CAD'].includes(code)&&code!==anchor,'unsupported pair/date');
+    ['USD','EUR','CHF','GBP','CAD','PLN','DKK','SEK'].includes(code)&&code!==anchor,'unsupported pair/date');
   const key=[date,from,to].join('/');
   const reference=gel?'https://nbg.gov.ge/gw/api/ct/monetarypolicy/currencies/en/json/?currencies='+code+'&date='+date:
    'https://data-api.ecb.europa.eu/service/data/EXR/D.'+code+'.EUR.SP00.A?startPeriod='+date+'&endPeriod='+date+'&format=csvdata';
