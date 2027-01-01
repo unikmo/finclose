@@ -10,8 +10,9 @@ export const metadata: Metadata = {
 const questions = [
   ['Who decides?', 'Your accountant. Finbuks prepares proposals and flags items. It decides nothing and posts nothing to your books.'],
   ['What do I get when the books are finished?', 'Two things: the finished accounting records for your accountant, and an Owner Financial Summary for you. It explains sales, costs, profit or loss, cash, what customers owe you, what you owe suppliers, taxes and loans in plain language. It uses the same final accounting figures; it does not treat bank money in and out as profit.'],
-  ['Why upload prior records?', 'They show Finbuks your balances, open items and earlier decisions before it sees current data. This is not another sign-up step.'],
-  ['What can I upload?', 'XLSX, XLS, CSV and PDF for prior records. Receipts: PDF, PNG or JPG, up to 25 MB. PDF statements must be text, not scans.'],
+  ['How does onboarding start?', 'Select the country and existing ledger, upload one sample month, then review flagged exceptions and export. Full historical trial balances can wait until after the preview.'],
+  ['What can I upload?', 'CSV, PDF, XLSX, PNG or JPG, up to 25 MB. Bank statements, receipts and Wise/Stripe/PayPal payout exports are the sample-month inputs. PDF statements must be text, not scans.'],
+  ['Does Finbuks run payroll?', 'No. Payroll Payout Reconciliation only matches external payroll summary exports against bank salary and tax transfers. There is zero automated payroll calculation.'],
   ['Why are my files held for review?', 'During the pilot, uploads are quarantined until an administrator clears them. Nothing is processed before that.'],
   ['Are the VAT figures a return?', 'No. They are an estimate and a worksheet for your accountant. They are not a filing. Estonian rules are a draft that an accountant has not yet checked.'],
   ['How long is my data kept?', 'Review packs are deleted automatically after a set time. The date shows on each pack. A signed-off pack is kept longer.'],

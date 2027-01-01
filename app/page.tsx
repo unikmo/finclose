@@ -1,13 +1,18 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import MarketingNav from './marketing-nav';
+import SecurityStrip from './security-strip';
+
+const HERO_HEADLINE = 'The AI Month-End Prep Layer for EU Accounting';
+const HERO_SUBHEADLINE = 'Turn messy bank feeds, Wise/Revolut/Stripe payouts, and scattered PDFs into VAT-reconciled, audit-ready exports for SmartAccounts, DATEV, Lexoffice, and Xero—without replacing your existing ledger. Finbuks prepares the close; you or your accountant review only the exceptions and sign off.';
 
 export const metadata: Metadata = {
-  title: 'Finbuks — Book Close Support',
-  description: 'Finbuks prepares the close. Your accountant signs off. You get finished books and a plain-English owner financial summary.',
+  title: 'Finbuks — AI Month-End Prep Layer for EU Accounting',
+  description: HERO_SUBHEADLINE,
   alternates: { canonical: '/' },
   openGraph: {
-    title: 'Finbuks — Book Close Support',
-    description: 'Finbuks prepares the close. Your accountant signs off. You get finished books and a plain-English owner financial summary.',
+    title: HERO_HEADLINE,
+    description: HERO_SUBHEADLINE,
     url: '/'
   }
 };
@@ -15,23 +20,19 @@ export const metadata: Metadata = {
 const products = [
   {
     number: '01',
-    title: 'Closing your books',
-    description: 'Finished books, accountant sign-off, and a simple financial summary you can actually read.',
+    title: 'Prepare the month-end pack',
+    description: 'VAT-reconciled exports for the ledger you already use. You or your accountant review only the exceptions and sign off.',
     href: '/start/balance-books',
-    tag: 'Book close',
-    steps: ['Collect & classify', 'Match & reconcile', 'Flag exceptions', 'Sign off + owner summary']
+    tag: 'Month-end prep',
+    steps: ['Select country and ledger', 'Upload one sample month', 'Review exceptions and export']
   }
 ];
 
-const secondaryPaths = [
-  { title: 'Ongoing bookkeeping', href: '/start/do-bookkeeping' }
-];
-
 const pipeline = [
-  { label: 'Collect', detail: 'Statements & records' },
-  { label: 'Match', detail: 'Reconcile every line' },
-  { label: 'Flag', detail: 'Surface exceptions' },
-  { label: 'Finish', detail: 'Signed-off books + owner summary' }
+  { label: 'Collect', detail: 'Bank feeds, payouts and PDFs' },
+  { label: 'Match', detail: 'VAT-aware reconciliation' },
+  { label: 'Flag', detail: 'Exceptions only' },
+  { label: 'Export', detail: 'Audit-ready review pack' }
 ];
 
 function BookCloseIcon() {
@@ -53,32 +54,20 @@ const pipelineIcons = [
 
 export default function Home() {
   return (
-    <main className="home-shell">
-      <header className="home-nav">
-        <Link href="/" className="home-brand home-brand-wordmark" aria-label="Finbuks home">
-          <img src="/brand/finbuks-logo-approved-on-dark.png" alt="Finbuks" className="home-wordmark" />
-        </Link>
-        <nav className="home-menu" aria-label="Main navigation">
-          <Link href="/how-it-works">How it works</Link>
-          <Link href="/faq">FAQ</Link>
-          <Link href="/legal">Legal</Link>
-        </nav>
-      </header>
+    <main className="home-shell month-end-home">
+      <MarketingNav />
 
       <section className="help-hero">
         <div className="help-intro">
-          <h1>
-            <span>Finbuks does</span>
-            <span>the work.</span>
-          </h1>
-          <p>Finished books for your accountant. A simple financial summary for you.</p>
+          <h1>{HERO_HEADLINE}</h1>
+          <p>{HERO_SUBHEADLINE}</p>
           <Link href="/start/balance-books" className="home-cta">
-            Start closing your books →
+            Start month-end prep →
           </Link>
           <div className="help-trust-row" aria-label="Finbuks capabilities">
-            <span>Prepared by Finbuks</span>
-            <span>Reviewed by your accountant</span>
-            <span>Plain-English owner summary</span>
+            <span>Existing ledger stays in place</span>
+            <span>Human review of exceptions</span>
+            <span>Audit-ready export</span>
           </div>
         </div>
 
@@ -118,17 +107,26 @@ export default function Home() {
             </div>
           ))}
         </div>
+      </section>
 
-        <div className="help-secondary" aria-label="Other ways to start">
-          <span className="help-secondary-label">Need something else?</span>
-          {secondaryPaths.map((path) => (
-            <Link key={path.href} href={path.href} className="help-secondary-link">
-              {path.title} →
-            </Link>
-          ))}
+      <section id="payroll-payout-reconciliation" className="prep-editorial" aria-labelledby="payroll-heading">
+        <div>
+          <span className="prep-eyebrow">External payroll stays external</span>
+          <h2 id="payroll-heading">Payroll Payout Reconciliation</h2>
+          <p>Match external payroll summary exports against bank salary and tax transfers. Finbuks does not calculate payroll, produce payslips or take on payroll-calculation liability.</p>
+        </div>
+        <div className="prep-editorial-detail">
+          <h3>Reconcile payouts, not payroll runs.</h3>
+          <ul>
+            <li>Use the payroll provider’s summary export and the bank statement.</li>
+            <li>Flag differences between expected salary or tax transfers and the amounts that actually left the bank.</li>
+            <li>Payroll calculation, filings and payments remain with the external payroll provider.</li>
+          </ul>
+          <Link href="/pricing">See Growth SME pricing →</Link>
         </div>
       </section>
 
+      <SecurityStrip />
     </main>
   );
 }

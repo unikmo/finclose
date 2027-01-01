@@ -123,9 +123,13 @@ export async function GET(req: NextRequest, { params }: { params: { path?: strin
     if (p.join('/') === 'runtime') return NextResponse.json(publicRuntimeProfile());
 
     if (p.join('/') === 'account/session') {
-      const user = await currentManagedUser(req);
-      if (user && isRealDataMode() && user.email_verified) await ensurePersonalOrganization(user);
-      return NextResponse.json({ authenticated: Boolean(user), user, auth_mode: user?.auth_mode || (isRealDataMode() ? 'FIREBASE_AUTH_SESSION' : 'LAB_ACCOUNT_SESSION') });
+      try {
+        const user = await currentManagedUser(req);
+        if (user && isRealDataMode() && user.email_verified) await ensurePersonalOrganization(user);
+        return NextResponse.json({ authenticated: Boolean(user), user, auth_mode: user?.auth_mode || (isRealDataMode() ? 'FIREBASE_AUTH_SESSION' : 'LAB_ACCOUNT_SESSION') });
+      } catch {
+        return NextResponse.json({ authenticated: false, user: null, auth_mode: isRealDataMode() ? 'FIREBASE_AUTH_SESSION' : 'LAB_ACCOUNT_SESSION' });
+      }
     }
 
     if (p.join('/') === 'service-deployments/catalog') return NextResponse.json(publicServiceCatalog());

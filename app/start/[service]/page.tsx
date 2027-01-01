@@ -1,13 +1,15 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import ServiceOnboarding from './ServiceOnboarding';
+import MonthEndOnboarding from './MonthEndOnboarding';
+import { resolveOnboardingPreset } from '../../../lib/onboarding-presets';
 
 const SERVICES = new Set(['balance-books', 'do-bookkeeping']);
 
 const SERVICE_METADATA: Record<string, { title: string; description: string }> = {
   'balance-books': {
-    title: 'Monthly & Year-End Book Close',
-    description: 'Finbuks prepares the close. Your accountant signs off.'
+    title: 'Month-End Prep',
+    description: 'Select a ledger, upload one sample month, then review flagged exceptions and export.'
   },
   'do-bookkeeping': {
     title: 'Ongoing Bookkeeping',
@@ -28,7 +30,7 @@ export function generateMetadata({ params }: { params: { service: string } }): M
   };
 }
 
-export default function ServiceStartPage({ params }: { params: { service: string } }) {
+export default function ServiceStartPage({ params, searchParams }: { params: { service: string }; searchParams?: { preset?: string | string[] } }) {
   if (!SERVICES.has(params.service)) {
     return (
       <main className="service-start-shell">
@@ -38,6 +40,11 @@ export default function ServiceStartPage({ params }: { params: { service: string
         </div>
       </main>
     );
+  }
+
+  if (params.service === 'balance-books') {
+    const presetKey = resolveOnboardingPreset(params.service, searchParams?.preset);
+    return <MonthEndOnboarding presetKey={presetKey} />;
   }
 
   return <ServiceOnboarding serviceKey={params.service} />;
