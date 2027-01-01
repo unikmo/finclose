@@ -14,14 +14,14 @@ const app = initializeApp({ projectId: 'demo-finclose', storageBucket: 'demo-fin
 const db = getFirestore(app);
 const bucket = getStorage(app).bucket();
 
-const { FirebaseDocumentStore } = await import('../../lib/document-store-firebase.ts');
+const { HostDocumentStore } = await import('../../lib/host-documents.ts');
 const { FirestorePackStore } = await import('../../lib/pack-store-firestore.ts');
 const { uploadDocument, reviewDocument } = await import('../../lib/document-intake.ts');
 const { createPack, getPack, recordCorrection, recordOwnerAnswer, signOffPack } = await import('../../lib/pack-lifecycle.ts');
 const { eraseCompanyData, exportCompanyData, purgeExpired, purgeAllExpired } = await import('../../lib/data-rights.ts');
 const { checkSharedRateLimit } = await import('../../lib/rate-limit-shared.ts');
 
-const docs = new FirebaseDocumentStore(db, bucket as never);
+const docs = new HostDocumentStore(db, bucket as never);
 const packs = new FirestorePackStore(db);
 const actor = { user_id: 'u1' };
 const PDF = Buffer.from('%PDF-1.4 emulator invoice');

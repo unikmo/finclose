@@ -12,7 +12,7 @@ import { httpError } from './pack-route-support';
 const globalForPartner = globalThis as unknown as { __finClosePartnerStore?: PartnerStore };
 
 export async function partnerStore(): Promise<PartnerStore> {
-  if (isRealDataMode()) {
+  if (isRealDataMode() || process.env.FINBUKS_PRIVATE_ROOT) {
     const { FirestorePartnerStore } = await import('./partner-store-firestore');
     return new FirestorePartnerStore();
   }

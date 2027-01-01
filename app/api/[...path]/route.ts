@@ -3,7 +3,7 @@ import { COUNTRIES, buildTemplate, getCountry, initializeCompany, listCompanies,
 import { getServiceDeployment, publicServiceCatalog, saveServiceConfiguration, saveServiceSource, selectServiceConnector, startServiceDeployment } from '../../../lib/service-deployments';
 import { linkDeploymentCompany, saveHistoricalContext, skipHistoricalContext } from '../../../lib/onboarding-history';
 import { accountResponse, loginLabAccount, registerLabAccount } from '../../../lib/lab-auth';
-import { authenticateRequest, createFirebaseSessionResponse, currentManagedUser, loginManagedAccount, logoutManagedResponse, registerManagedAccount, type RequestIdentity } from '../../../lib/managed-auth';
+import { authenticateRequest, currentManagedUser, loginManagedAccount, logoutManagedResponse, registerManagedAccount, type RequestIdentity } from '../../../lib/managed-auth';
 import { ensurePersonalOrganization, deploymentAuthorization, listOrganizationCompanies, requireCompanyAccess, type OrganizationRole } from '../../../lib/tenancy';
 import { isRealDataMode, publicRuntimeProfile, runtimeReadiness } from '../../../lib/runtime-mode';
 import { assertProductionLedgerReady, ledgerHealth, persistBookkeepingBatch, persistFinanceCycle, persistPayrollRun } from '../../../lib/production-ledger';
@@ -65,9 +65,9 @@ export async function GET(req: NextRequest, { params }: { params: { path?: strin
 
     if (p.length === 1 && p[0] === 'health') {
       const readiness = runtimeReadiness();
-      const configured = Boolean(process.env.FIREBASE_SERVICE_ACCOUNT_JSON && process.env.FIREBASE_STORAGE_BUCKET);
+      const configured = (await import('../../../lib/host-store')).ready();
       const deep = req.nextUrl.searchParams.get('deep') === '1';
-      if (!deep || !configured) return NextResponse.json({ version: '0.34.0', hosting: 'vercel', database: 'firebase-realtime-database', storage: 'firebase-storage', runtime: readiness, configured });
+      if (!deep || !configured) return NextResponse.json({ version: '0.34.0', hosting: 'host-europe', database: 'sqlite', storage: 'private-sqlite', runtime: readiness, configured });
       const reachable = { database: false, storage: false, firestore: false };
       const errors: string[] = [];
       if (readiness.real_data_mode && !readiness.real_data_allowed_by_config) {
@@ -97,10 +97,10 @@ export async function GET(req: NextRequest, { params }: { params: { path?: strin
       const releaseOk = !readiness.real_data_mode || readiness.real_data_allowed_by_config;
       return NextResponse.json({
         version: '0.34.0',
-        hosting: 'vercel',
-        database: 'firebase-realtime-database-control-plane',
-        authoritative_ledger: 'firebase-firestore',
-        storage: 'firebase-storage',
+        hosting: 'host-europe',
+        database: 'sqlite',
+        authoritative_ledger: 'sqlite-ledger',
+        storage: 'private-sqlite',
         runtime: readiness,
         configured,
         reachable,
@@ -126,9 +126,9 @@ export async function GET(req: NextRequest, { params }: { params: { path?: strin
       try {
         const user = await currentManagedUser(req);
         if (user && isRealDataMode() && user.email_verified) await ensurePersonalOrganization(user);
-        return NextResponse.json({ authenticated: Boolean(user), user, auth_mode: user?.auth_mode || (isRealDataMode() ? 'FIREBASE_AUTH_SESSION' : 'LAB_ACCOUNT_SESSION') });
+        return NextResponse.json({ authenticated: Boolean(user), user, auth_mode: user?.auth_mode || (isRealDataMode() ? 'HOST_ACCOUNT_SESSION' : 'LAB_ACCOUNT_SESSION') });
       } catch {
-        return NextResponse.json({ authenticated: false, user: null, auth_mode: isRealDataMode() ? 'FIREBASE_AUTH_SESSION' : 'LAB_ACCOUNT_SESSION' });
+        return NextResponse.json({ authenticated: false, user: null, auth_mode: isRealDataMode() ? 'HOST_ACCOUNT_SESSION' : 'LAB_ACCOUNT_SESSION' });
       }
     }
 
@@ -235,7 +235,7 @@ export async function POST(req: NextRequest, { params }: { params: { path?: stri
 
     if (p.join('/') === 'account/firebase-session') {
       const body = await req.json();
-      return createFirebaseSessionResponse(String(body.id_token || ''));
+      return NextResponse.json({detail:'External token exchange retired'},{status:410});
     }
     if (p.join('/') === 'account/register') {
       if (isRealDataMode()) return registerManagedAccount(await req.json());

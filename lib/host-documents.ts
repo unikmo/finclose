@@ -1,4 +1,4 @@
-import type { Firestore } from 'firebase-admin/firestore';
+import type { DocumentStore as Firestore } from './host-store';
 import type { DocumentRecord, DocumentStore } from './document-store';
 
 // Firestore metadata + Cloud Storage bytes. Both can be injected (the emulator
@@ -9,7 +9,7 @@ const DOCS = 'finclose_prod_documents';
 
 // TTL policies need a timestamp field; expires_at stays a plain number for the app's own checks.
 const withTtl = (r: DocumentRecord) => ({ ...r, ttl_at: new Date(r.expires_at) });
-function strip(data: FirebaseFirestore.DocumentData): DocumentRecord {
+function strip(data: Record<string,any>): DocumentRecord {
   const { ttl_at: _ttl, ...rest } = data;
   return rest as DocumentRecord;
 }
@@ -18,7 +18,7 @@ export type BucketLike = {
   file(path: string): { save(data: Buffer, options?: Record<string, unknown>): Promise<unknown>; download(): Promise<[Buffer]>; delete(options?: Record<string, unknown>): Promise<unknown> };
 };
 
-export class FirebaseDocumentStore implements DocumentStore {
+export class HostDocumentStore implements DocumentStore {
   private readonly injectedDb?: Firestore;
   private readonly injectedBucket?: BucketLike;
   constructor(db?: Firestore, bucket?: BucketLike) {
@@ -27,8 +27,8 @@ export class FirebaseDocumentStore implements DocumentStore {
   }
   private async db(): Promise<Firestore> {
     if (this.injectedDb) return this.injectedDb;
-    const [{ getFirestore }, { firebaseApp }] = await Promise.all([import('firebase-admin/firestore'), import('./finclose-backend')]);
-    return getFirestore(firebaseApp());
+    const {documents}=await import('./host-store');
+    return documents();
   }
   private async bucket(): Promise<BucketLike> {
     if (this.injectedBucket) return this.injectedBucket;

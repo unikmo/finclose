@@ -11,8 +11,8 @@ type Identity = Awaited<ReturnType<typeof authenticateRequest>>;
 export type Limiter = (key: string, limit: number, windowMs: number) => Promise<void>;
 
 async function sharedLimiter(key: string, limit: number, windowMs: number) {
-  const [{ getFirestore }, { firebaseApp }, { checkSharedRateLimit }] = await Promise.all([import('firebase-admin/firestore'), import('./finclose-backend'), import('./rate-limit-shared')]);
-  await checkSharedRateLimit(getFirestore(firebaseApp()), key, limit, windowMs);
+  const [{documents},{checkSharedRateLimit}]=await Promise.all([import('./host-store'),import('./rate-limit-shared')]);
+  await checkSharedRateLimit(documents(), key, limit, windowMs);
 }
 
 // Shared by the saved-pack routes: picks the store, authenticates, enforces
@@ -29,7 +29,7 @@ export function httpError(message: string, status: number) {
 const globalForStore = globalThis as unknown as { __finclosePackStore?: PackStore };
 
 export async function packStore(): Promise<PackStore> {
-  if (isRealDataMode()) {
+  if (isRealDataMode() || process.env.FINBUKS_PRIVATE_ROOT) {
     const { FirestorePackStore } = await import('./pack-store-firestore');
     return new FirestorePackStore();
   }
@@ -40,9 +40,9 @@ export async function packStore(): Promise<PackStore> {
 const globalForDocs = globalThis as unknown as { __finclosePackDocs?: DocumentStore };
 
 export async function documentStore(): Promise<DocumentStore> {
-  if (isRealDataMode()) {
-    const { FirebaseDocumentStore } = await import('./document-store-firebase');
-    return new FirebaseDocumentStore();
+  if (isRealDataMode() || process.env.FINBUKS_PRIVATE_ROOT) {
+    const { HostDocumentStore } = await import('./host-documents');
+    return new HostDocumentStore();
   }
   if (!globalForDocs.__finclosePackDocs) globalForDocs.__finclosePackDocs = new InMemoryDocumentStore();
   return globalForDocs.__finclosePackDocs;
@@ -51,7 +51,7 @@ export async function documentStore(): Promise<DocumentStore> {
 const globalForConnections = globalThis as unknown as { __finCloseConnections?: ConnectionStore };
 
 export async function connectionStore(): Promise<ConnectionStore> {
-  if (isRealDataMode()) {
+  if (isRealDataMode() || process.env.FINBUKS_PRIVATE_ROOT) {
     const { FirestoreConnectionStore } = await import('./connection-store-firestore');
     return new FirestoreConnectionStore();
   }
@@ -77,6 +77,11 @@ export async function authoriseIdentity(auth: Identity, companyIdInput: unknown,
     const caller = { company_id: companyId, organization_id: access.organization_id, user_id: auth.user.user_id };
     await (limiter || sharedLimiter)(`pack:${caller.user_id}`, limit, 60_000);
     return caller;
+  }
+  if(auth.kind==='customer'&&process.env.FINBUKS_PRIVATE_ROOT){
+    const owner=auth.user.user_id;
+    checkRateLimit('pack:'+owner,limit,60000);
+    return {company_id:owner+'_'+(companyId||'default'),organization_id:owner,user_id:owner};
   }
   const caller = { company_id: companyId || 'lab_company', organization_id: 'lab_org', user_id: 'lab' };
   checkRateLimit(`pack:${caller.user_id}`, limit, 60_000);

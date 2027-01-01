@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inspectFirebaseServiceAccountEnvironment } from '../lib/firebase-environment.ts';
+import { inspectFirebaseServiceAccountEnvironment } from './offline/legacy-environment.ts';
 import { activeFirebaseWebApps, chooseFirebaseWebApp } from '../lib/firebase-web-config-selection.ts';
 import { waitForSessionRevocation } from '../lib/firebase-revocation-verification.ts';
 

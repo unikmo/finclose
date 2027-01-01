@@ -1,4 +1,4 @@
-import type { Firestore } from 'firebase-admin/firestore';
+import type { DocumentStore as Firestore } from './host-store';
 import { httpErrorWithStatus } from './rate-limit';
 
 // Fixed-window rate limit shared by every server instance, kept in Firestore.

@@ -1,4 +1,4 @@
-import { inspectFirebaseServiceAccountEnvironment } from './firebase-environment';
+import {ready} from './host-store';
 
 export type FinbuksRuntimeMode = 'LAB' | 'PILOT' | 'PRODUCTION';
 export type UploadQuarantineMode = 'BLOCK' | 'MANUAL_REVIEW' | 'SCANNER';
@@ -6,8 +6,8 @@ export type UploadQuarantineMode = 'BLOCK' | 'MANUAL_REVIEW' | 'SCANNER';
 export type RuntimeReadiness = {
   mode: FinbuksRuntimeMode;
   real_data_mode: boolean;
-  firebase_auth_server_ready: boolean;
-  firebase_auth_client_ready: boolean;
+  host_auth_server_ready: boolean;
+  host_auth_client_ready: boolean;
   firestore_ledger_configured: boolean;
   storage_ready: boolean;
   release_gate_approved: boolean;
@@ -51,32 +51,13 @@ function releaseGateApproved(mode: FinbuksRuntimeMode) {
   return false;
 }
 
-function firebaseProjectIdFromServiceAccount() {
-  return inspectFirebaseServiceAccountEnvironment().project_id || '';
-}
-
-export function firebaseClientConfig() {
-  const projectId = String(process.env.FIREBASE_WEB_PROJECT_ID || firebaseProjectIdFromServiceAccount()).trim();
-  const apiKey = String(process.env.FIREBASE_WEB_API_KEY || '').trim();
-  const authDomain = String(process.env.FIREBASE_AUTH_DOMAIN || (projectId ? `${projectId}.firebaseapp.com` : '')).trim();
-  const appId = String(process.env.FIREBASE_WEB_APP_ID || '').trim();
-  return {
-    apiKey,
-    authDomain,
-    projectId,
-    ...(appId ? { appId } : {})
-  };
-}
-
 export function runtimeReadiness(): RuntimeReadiness {
   const mode = runtimeMode();
   const realDataMode = mode !== 'LAB';
-  const credentialEnvironment = inspectFirebaseServiceAccountEnvironment();
-  const firebaseAuthServerReady = credentialEnvironment.status === 'PRESENT';
-  const client = firebaseClientConfig();
-  const firebaseAuthClientReady = Boolean(client.apiKey && client.authDomain && client.projectId);
-  const firestoreLedgerConfigured = firebaseAuthServerReady;
-  const storageReady = Boolean(process.env.FIREBASE_STORAGE_BUCKET);
+  const hostAuthServerReady=ready();
+  const hostAuthClientReady=hostAuthServerReady;
+  const firestoreLedgerConfigured=hostAuthServerReady;
+  const storageReady=hostAuthServerReady;
   const pilotApproved = pilotReleaseGateApproved();
   const productionApproved = productionReleaseGateApproved();
   const releaseApproved = releaseGateApproved(mode);
@@ -88,10 +69,11 @@ export function runtimeReadiness(): RuntimeReadiness {
   const blockers: string[] = [];
 
   if (realDataMode) {
-    if (!firebaseAuthServerReady) blockers.push('FIREBASE_AUTH_SERVER_NOT_CONFIGURED');
-    if (!firebaseAuthClientReady) blockers.push('FIREBASE_AUTH_CLIENT_NOT_CONFIGURED');
-    if (!firestoreLedgerConfigured) blockers.push('FIRESTORE_LEDGER_NOT_CONFIGURED');
-    if (!storageReady) blockers.push('FIREBASE_STORAGE_NOT_CONFIGURED');
+    blockers.push('HOST_MIGRATION_AND_SCANNER_SIGNOFF_REQUIRED');
+    if (!hostAuthServerReady) blockers.push('HOST_AUTH_SERVER_NOT_CONFIGURED');
+    if (!hostAuthClientReady) blockers.push('HOST_AUTH_CLIENT_NOT_CONFIGURED');
+    if (!firestoreLedgerConfigured) blockers.push('HOST_LEDGER_NOT_CONFIGURED');
+    if (!storageReady) blockers.push('HOST_STORAGE_NOT_CONFIGURED');
     if (!releaseApproved) blockers.push(mode === 'PILOT' ? 'PILOT_RELEASE_GATE_NOT_APPROVED' : 'PRODUCTION_RELEASE_GATE_NOT_APPROVED');
     if (quarantineMode === 'SCANNER' && !uploadScannerVerified) blockers.push('UPLOAD_SCANNER_NOT_VERIFIED');
     if (mode === 'PRODUCTION' && quarantineMode !== 'SCANNER') blockers.push('PRODUCTION_REQUIRES_VERIFIED_UPLOAD_SCANNER');
@@ -101,8 +83,8 @@ export function runtimeReadiness(): RuntimeReadiness {
   return {
     mode,
     real_data_mode: realDataMode,
-    firebase_auth_server_ready: firebaseAuthServerReady,
-    firebase_auth_client_ready: firebaseAuthClientReady,
+    host_auth_server_ready: hostAuthServerReady,
+    host_auth_client_ready: hostAuthClientReady,
     firestore_ledger_configured: firestoreLedgerConfigured,
     storage_ready: storageReady,
     release_gate_approved: releaseApproved,
@@ -141,8 +123,7 @@ export function publicRuntimeProfile() {
     upload_quarantine_mode: readiness.upload_quarantine_mode,
     upload_scanner_verified: readiness.upload_scanner_verified,
     upload_quarantine_ready: readiness.upload_quarantine_ready,
-    auth_mode: readiness.real_data_mode ? 'FIREBASE_AUTH_SESSION' : 'LAB_ACCOUNT_SESSION',
-    firebase_client_config: readiness.firebase_auth_client_ready ? firebaseClientConfig() : null,
-    ledger: readiness.firestore_ledger_configured ? 'FIREBASE_FIRESTORE_CONFIGURED' : 'FIREBASE_FIRESTORE_REQUIRED'
+    auth_mode: readiness.real_data_mode ? 'HOST_ACCOUNT_SESSION' : 'LAB_ACCOUNT_SESSION',
+    ledger: readiness.firestore_ledger_configured ? 'HOST_SQLITE_CONFIGURED' : 'HOST_SQLITE_REQUIRED'
   };
 }

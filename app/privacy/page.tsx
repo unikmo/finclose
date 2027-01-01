@@ -51,7 +51,7 @@ export default function PrivacyPage() {
 
         <section>
           <h2>4. Service providers</h2>
-          <p>Finbuks currently uses infrastructure from <strong>Vercel</strong> for the web application and <strong>Google Firebase</strong> for authentication, workflow/control data, the authoritative Firestore ledger and private file storage. Access is limited according to the role and purpose of the processing.</p>
+          <p>This Host Europe build uses private local storage for accounts, workflow records, ledger entries and files. Access is limited according to the role and purpose of the processing.</p>
           <p>Where a customer connects an external accounting provider, data is also exchanged with that provider as requested by the customer and within the configured connector permissions.</p>
         </section>
 

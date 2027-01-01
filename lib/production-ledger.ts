@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
-import { getFirestore } from 'firebase-admin/firestore';
-import { firebaseApp } from './finclose-backend';
+import { documents,ready } from './host-store';
+
 import { isRealDataMode } from './runtime-mode';
 
 const REQUIRED_SCHEMA_VERSION = 1;
@@ -15,7 +15,7 @@ function httpError(message: string, status: number) {
 }
 
 function firestoreLedger() {
-  return getFirestore(firebaseApp());
+  return documents();
 }
 
 function clean<T>(value: T): T {
@@ -62,12 +62,12 @@ function auditRef(idempotencyKey: string) {
 }
 
 export function productionLedgerConfigured() {
-  return Boolean(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  return ready();
 }
 
 export async function ledgerHealth() {
   if (!productionLedgerConfigured()) {
-    return { configured: false, reachable: false, schema_version: null, ready: false, backend: 'firebase-firestore' };
+    return { configured: false, reachable: false, schema_version: null, ready: false, backend: 'sqlite-ledger' };
   }
   try {
     const db = firestoreLedger();
@@ -76,7 +76,7 @@ export async function ledgerHealth() {
     if (!meta.exists) {
       await metaRef.set({
         schema_version: REQUIRED_SCHEMA_VERSION,
-        backend: 'firebase-firestore',
+        backend: 'sqlite-ledger',
         direct_client_access: 'DENIED_BY_RULES',
         created_at: Date.now(),
         updated_at: Date.now()
@@ -89,7 +89,7 @@ export async function ledgerHealth() {
       reachable: true,
       schema_version: version,
       ready: version >= REQUIRED_SCHEMA_VERSION,
-      backend: 'firebase-firestore'
+      backend: 'sqlite-ledger'
     };
   } catch (error) {
     return {
@@ -97,7 +97,7 @@ export async function ledgerHealth() {
       reachable: false,
       schema_version: null,
       ready: false,
-      backend: 'firebase-firestore',
+      backend: 'sqlite-ledger',
       error: (error as Error).message
     };
   }
@@ -250,7 +250,7 @@ export async function persistPayrollRun(input: {
       ...run,
       organization_id: input.organization_id,
       company_id: input.company_id,
-      authoritative_backend: 'FIREBASE_FIRESTORE',
+      authoritative_backend: 'HOST_SQLITE',
       recorded_at: Date.now()
     });
     transaction.create(eventRef, {
@@ -331,7 +331,7 @@ export async function persistBookkeepingBatch(input: {
       company_id: input.company_id,
       journal_ids: journalIds,
       journal_count: journalIds.length,
-      authoritative_backend: 'FIREBASE_FIRESTORE',
+      authoritative_backend: 'HOST_SQLITE',
       recorded_at: Date.now()
     });
     transaction.create(eventRef, {
@@ -387,14 +387,14 @@ export async function persistFinanceCycle(input: {
       ...cycleSummary,
       organization_id: input.organization_id,
       company_id: input.company_id,
-      authoritative_backend: 'FIREBASE_FIRESTORE',
+      authoritative_backend: 'HOST_SQLITE',
       recorded_at: Date.now()
     });
     transaction.create(closeRef, {
       ...close,
       organization_id: input.organization_id,
       company_id: input.company_id,
-      authoritative_backend: 'FIREBASE_FIRESTORE',
+      authoritative_backend: 'HOST_SQLITE',
       recorded_at: Date.now()
     });
     transaction.create(eventRef, {

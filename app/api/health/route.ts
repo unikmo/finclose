@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { realtimeDatabase, storageBucket } from '../../../lib/finclose-backend';
-import { inspectFirebaseServiceAccountEnvironment } from '../../../lib/firebase-environment';
-import { ensureFirebaseWebClientConfig } from '../../../lib/firebase-web-config-discovery';
 import { getPilotReleaseEvidenceStatus } from '../../../lib/pilot-release-gate';
 import { FINCLOSE_RELEASE_VERSION } from '../../../lib/release-version';
 import { runtimeReadiness } from '../../../lib/runtime-mode';
@@ -16,22 +14,18 @@ import { getLatestPilotCertification } from '../../../lib/pilot-certification';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
-  const firebaseWebConfigDiscovery = await ensureFirebaseWebClientConfig();
   const readiness = runtimeReadiness();
-  const credentialEnvironment = inspectFirebaseServiceAccountEnvironment();
-  const configured = credentialEnvironment.status === 'PRESENT' && Boolean(process.env.FIREBASE_STORAGE_BUCKET);
+  const configured = readiness.storage_ready;
   const deep = req.nextUrl.searchParams.get('deep') === '1';
   if (!deep || !configured) {
     return NextResponse.json({
       version: FINCLOSE_RELEASE_VERSION,
-      hosting: 'vercel',
-      database: 'firebase-realtime-database',
-      storage: 'firebase-storage',
+      hosting: 'host-europe',
+      database: 'sqlite',
+      storage: 'private-sqlite',
       runtime: readiness,
-      firebase_admin_credential_environment: credentialEnvironment.status,
-      firebase_web_config_discovery: firebaseWebConfigDiscovery,
       configured,
-      configuration_error: credentialEnvironment.status === 'PRESENT' ? null : credentialEnvironment.error_code || null
+      configuration_error: configured ? null : 'PRIVATE_STORE_UNAVAILABLE'
     });
   }
 
@@ -73,13 +67,11 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     version: FINCLOSE_RELEASE_VERSION,
-    hosting: 'vercel',
-    database: 'firebase-realtime-database-control-plane',
-    authoritative_ledger: 'firebase-firestore',
-    storage: 'firebase-storage',
+    hosting: 'host-europe',
+    database: 'sqlite',
+    authoritative_ledger: 'sqlite-ledger',
+    storage: 'private-sqlite',
     runtime: readiness,
-    firebase_admin_credential_environment: credentialEnvironment.status,
-    firebase_web_config_discovery: firebaseWebConfigDiscovery,
     configured,
     reachable,
     firestore,

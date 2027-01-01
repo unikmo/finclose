@@ -18,7 +18,7 @@ const { acceptStaffInvitation, inviteStaff, validateBranding, validateCustomDead
 const { sealSecret, openSecret } = await import('../../lib/connectors.ts');
 const { eraseCompanyData } = await import('../../lib/data-rights.ts');
 const { FirestorePackStore } = await import('../../lib/pack-store-firestore.ts');
-const { FirebaseDocumentStore } = await import('../../lib/document-store-firebase.ts');
+const { HostDocumentStore } = await import('../../lib/host-documents.ts');
 
 const partners = new FirestorePartnerStore(db);
 const connections = new FirestoreConnectionStore(db);
@@ -73,7 +73,7 @@ test('connections keep only sealed tokens, record pushes, and are removed by era
   await connections.recordPush(company, 'xero', { pack_hash: 'h'.repeat(64), external_id: 'mj-1', pushed_at: Date.now() });
   assert.equal((await connections.listPushed(company, 'xero')).length, 1);
 
-  const receipt = await eraseCompanyData(new FirestorePackStore(db), new FirebaseDocumentStore(db, { file: () => ({ save: async () => undefined, download: async () => [Buffer.alloc(0)], delete: async () => undefined }) } as never), company, company, Date.now(), connections);
+  const receipt = await eraseCompanyData(new FirestorePackStore(db), new HostDocumentStore(db, { file: () => ({ save: async () => undefined, download: async () => [Buffer.alloc(0)], delete: async () => undefined }) } as never), company, company, Date.now(), connections);
   assert.equal(receipt.connections, 1);
   assert.equal(await connections.get(company, 'xero'), null);
   assert.deepEqual(await connections.listPushed(company, 'xero'), []);

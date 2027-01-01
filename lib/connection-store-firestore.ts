@@ -1,4 +1,4 @@
-import type { Firestore } from 'firebase-admin/firestore';
+import type { DocumentStore as Firestore } from './host-store';
 import type { Connection, ConnectionStore, ProviderId } from './connectors';
 
 // Connections live in finclose_prod_connections, one document per company and provider, holding
@@ -12,8 +12,8 @@ export class FirestoreConnectionStore implements ConnectionStore {
   constructor(db?: Firestore) { this.injectedDb = db; }
   private async db(): Promise<Firestore> {
     if (this.injectedDb) return this.injectedDb;
-    const [{ getFirestore }, { firebaseApp }] = await Promise.all([import('firebase-admin/firestore'), import('./finclose-backend')]);
-    return getFirestore(firebaseApp());
+    const {documents}=await import('./host-store');
+    return documents();
   }
   async get(companyId: string, provider: ProviderId) {
     const snap = await (await this.db()).collection(CONNECTIONS).doc(docId(companyId, provider)).get();

@@ -1,4 +1,4 @@
-import type { Firestore } from 'firebase-admin/firestore';
+import type { DocumentStore as Firestore } from './host-store';
 import type { CustomDeadline, FirmBranding, FirmInvitation, FirmPlan, FirmSettings, PartnerStore } from './partner-layer';
 
 // Firestore store for the partner layer. Collections (all server-only; firestore.rules denies clients):
@@ -16,8 +16,8 @@ export class FirestorePartnerStore implements PartnerStore {
   constructor(db?: Firestore) { this.injectedDb = db; }
   private async db(): Promise<Firestore> {
     if (this.injectedDb) return this.injectedDb;
-    const [{ getFirestore }, { firebaseApp }] = await Promise.all([import('firebase-admin/firestore'), import('./finclose-backend')]);
-    return getFirestore(firebaseApp());
+    const {documents}=await import('./host-store');
+    return documents();
   }
   private async config<T>(firmId: string, kind: string): Promise<T | null> {
     const snap = await (await this.db()).collection(CONFIG).doc(`${safe(firmId)}__${kind}`).get();

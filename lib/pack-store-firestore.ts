@@ -1,4 +1,4 @@
-import type { Firestore } from 'firebase-admin/firestore';
+import type { DocumentStore as Firestore } from './host-store';
 import type { LearnedRule } from './categorisation-engine';
 import type { AccountOverrides } from './account-map-custom';
 import type { PackRecord, PackStore } from './pack-store';
@@ -22,7 +22,7 @@ function safeId(value: string) { return value.replace(/[^A-Za-z0-9_-]/g, '_').sl
 
 // TTL policies need a timestamp field; expires_at stays a plain number for the app's own checks.
 const withTtl = <T extends { expires_at: number }>(doc: T) => ({ ...doc, ttl_at: new Date(doc.expires_at) });
-function strip<T>(data: FirebaseFirestore.DocumentData): T {
+function strip<T>(data: Record<string,any>): T {
   const { ttl_at: _ttl, ...rest } = data;
   return rest as T;
 }
@@ -33,8 +33,8 @@ export class FirestorePackStore implements PackStore {
   constructor(injected?: Firestore) { this.injected = injected; }
   private async db(): Promise<Firestore> {
     if (this.injected) return this.injected;
-    const [{ getFirestore }, { firebaseApp }] = await Promise.all([import('firebase-admin/firestore'), import('./finclose-backend')]);
-    return getFirestore(firebaseApp());
+    const {documents}=await import('./host-store');
+    return documents();
   }
   async insert(record: PackRecord, input: string) {
     const db = await this.db();

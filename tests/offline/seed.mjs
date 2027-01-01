@@ -1,0 +1,15 @@
+import {readFileSync,readdirSync} from 'node:fs';
+import {setMailTransportForTests} from '../../lib/mailer.ts';
+import {registerLabAccount} from '../../lib/lab-auth.ts';
+import {consumeVerification} from '../../lib/email-verification.ts';
+import {activateVerifiedAccount} from '../../lib/account-activation.ts';
+import {requestPasswordReset} from '../../lib/managed-auth.ts';
+if(process.env.FINCLOSE_RUNTIME_MODE!=='LAB'||readdirSync(process.env.FINBUKS_PRIVATE_ROOT).join()!=='key')throw Error('Requires empty synthetic store');
+const password=readFileSync(0,'utf8').trim(),email='owner@example.invalid';
+const messages=[];
+setMailTransportForTests({send:async m=>{messages.push(m.text)}});
+await registerLabAccount({name:'QA Owner',email,password});
+const token=messages.find(m=>m.includes('verify-email')).match(/token=([\w-]+)/)[1];
+await activateVerifiedAccount(await consumeVerification({email,token}));
+await requestPasswordReset({email});
+process.stdout.write('SYNTHETIC_LINK='+messages.find(m=>m.includes('reset-password#')).split('#')[1]+'\n');

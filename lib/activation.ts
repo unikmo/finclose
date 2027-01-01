@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { Firestore } from 'firebase-admin/firestore';
+import type { DocumentStore as Firestore } from './host-store';
 
 // Counting how many client companies a partner runs Finbuks on, without holding any of their
 // financial data. A run reports only: the partner's id, the company's country and registry number
@@ -128,8 +128,8 @@ export class FirestoreActivationStore implements ActivationStore {
   constructor(db?: Firestore) { this.injectedDb = db; }
   private async db(): Promise<Firestore> {
     if (this.injectedDb) return this.injectedDb;
-    const [{ getFirestore }, { firebaseApp }] = await Promise.all([import('firebase-admin/firestore'), import('./finclose-backend')]);
-    return getFirestore(firebaseApp());
+    const {documents}=await import('./host-store');
+    return documents();
   }
   async record(input: { partner_id: string; company_key: string; month: string; now: number }) {
     const db = await this.db();

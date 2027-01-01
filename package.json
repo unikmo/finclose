@@ -9,13 +9,10 @@
     "rule-accuracy": "node --experimental-strip-types --import ./tests/register-ts-resolve.mjs scripts/rule-accuracy.ts",
     "test:browser": "node --experimental-strip-types --import ./tests/register-ts-resolve.mjs --test tests/browser/*.browser.ts",
     "test": "node --experimental-strip-types --import ./tests/register-ts-resolve.mjs --test tests/*.test.ts",
-    "mail:test": "node --experimental-strip-types --import ./tests/register-ts-resolve.mjs scripts/mail-test.ts",
-    "test:emulator": "firebase emulators:exec --only firestore,database,auth,storage --project demo-finclose \"node --experimental-strip-types --import ./tests/register-ts-resolve.mjs --test tests/emulator/*.emulator.ts\""
+    "mail:test": "node --experimental-strip-types --import ./tests/register-ts-resolve.mjs scripts/mail-test.ts"
   },
   "dependencies": {
     "@types/nodemailer": "^8.0.2",
-    "firebase": "^12.2.1",
-    "firebase-admin": "^13.4.0",
     "next": "14.2.35",
     "nodemailer": "^10.6.1",
     "pdfjs-dist": "4.10.38",
@@ -27,7 +24,6 @@
     "@types/node": "20.17.30",
     "@types/react": "18.3.18",
     "@types/react-dom": "18.3.5",
-    "firebase-tools": "^15.34.2",
     "playwright-core": "1.64.1",
     "typescript": "5.7.3"
   }
