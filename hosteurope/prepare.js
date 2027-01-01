@@ -25,7 +25,7 @@ on('file',async()=>{
 },'onchange');
 on('match',async()=>{
  el('output').textContent='';
- const r=await post('prepare',{name:'synthetic.csv',mime:'text/csv',csv:el('csv').value.trimEnd()+'\n',base:el('base').value,ledger:JSON.parse(el('ledger').value),rates:JSON.parse(el('rates').value)});
+ const r=await post('prepare',{name:'synthetic.csv',mime:'text/csv',csv:el('csv').value.trimEnd()+'\n',base:el('base').value,ledger:JSON.parse(el('ledger').value),automatic:el('automatic').checked,rates:el('automatic').checked?[]:JSON.parse(el('rates').value)});
  el('output').textContent=pretty(r);await refresh();
 });
 on('export',async()=>{
@@ -34,8 +34,8 @@ on('export',async()=>{
 });
 on('reuse',async()=>{el('rates').value=pretty(await post('rates',{id:el('packs').value}))});
 function sample(){
- const market=el('market').value,currency={TX:'USD',GE:'GEL',EE:'EUR',GB:'GBP',DE:'EUR'}[market];
- el('evidence').value=pretty({market,period:'2026-04',sales:[{id:'inv-1',date:'2026-04-04',net:25000,currency,invoice:'demo-1',decision:'example sign-off',registered:true,domestic:true,category:market==='TX'?'standard-retail-goods':'standard-domestic',marketplace:false,...(market==='TX'?{nexus:'confirmed',locality:'synthetic',localSource:'example only',localBps:200,localFrom:'2026-04-01',localThrough:'2026-04-30'}:{}),collected:0}],remittances:[]});
+ const market=el('market').value,currency={MA:'USD',MI:'USD',TX:'USD',GE:'GEL',EE:'EUR',GB:'GBP',DE:'EUR'}[market];
+ el('evidence').value=pretty({market,period:'2026-04',sales:[{id:'inv-1',date:'2026-04-04',net:24000,currency,invoice:'demo-1',decision:'example sign-off',registered:true,domestic:true,category:currency==='USD'?'standard-retail-goods':'standard-domestic',marketplace:false,...(currency==='USD'?{nexus:'confirmed',locality:'synthetic',localSource:'example only',localBps:market==='TX'?200:0,localFrom:'2026-04-01',localThrough:'2026-04-30'}:{}),collected:0}],remittances:[]});
  el('taxout').textContent='';
 }
 el('market').onchange=sample;sample();

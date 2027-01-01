@@ -15,11 +15,11 @@ header{border-bottom:1px solid #637689;padding:12px 0;color:#f4c065}section{padd
 2026-04-04,-5.00,USD,SYNTHETIC,fee
 </textarea></label>
 <label>Ledger entries · same-currency matching<textarea id="ledger" rows="4">[{"ledger_id":"test-1","amount_cents":25000,"date":"2026-04-04","currency":"USD"}]</textarea></label>
-<label>Documented rates · sample only, base units per original unit<textarea id="rates" rows="4">[{"date":"2026-04-04","from":"USD","to":"GEL","rate":"2.505","source":"synthetic","reference":"fixture-1"}]</textarea></label>
+<a href="/statement">Open Finbuks statement preparation</a><label><input type="checkbox" id="automatic"> Fetch dated ECB or NBG quotes instead of sample rates</label><label>Documented rates · sample only, base units per original unit<textarea id="rates" rows="4">[{"date":"2026-04-04","from":"USD","to":"GEL","rate":"2.505","source":"synthetic","reference":"fixture-1"}]</textarea></label>
 <button id="match">Reconcile</button>
 <label>Saved review packs<select id="packs"></select></label><button id="export">Export review CSV</button> <button id="reuse">Load saved rates</button>
 <pre id="output"></pre></section>
 <section><h2>Review collected tax</h2><p>Monthly evidence only. Texas retail goods need a documented local rate. Georgia, Estonia, Germany and the UK support standard domestic sales only. A reviewer must decide eligibility.</p>
-<label>Market<select id="market"><option>TX</option><option>GE</option><option>EE</option><option>DE</option><option>GB</option></select></label>
+<label>Market<select id="market"><option>TX</option><option>MA</option><option>MI</option><option>GE</option><option>EE</option><option>DE</option><option>GB</option></select></label>
 <label>Sample sales and remittances · minor units<textarea id="evidence" rows="13"></textarea></label><button id="tax">Check evidence</button><pre id="taxout"></pre></section></main>
 <script src="/prepare.js"></script></html>

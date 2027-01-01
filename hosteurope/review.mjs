@@ -1,6 +1,8 @@
 // Review-only calculations. All inputs are tax-exclusive integer minor units.
 // Category, location, registration and nexus decisions must come from a reviewer.
 export const rules={
+ MA:{currency:'USD',from:'2009-08-01',bps:625,source:'https://www.mass.gov/technical-information-release/tir-09-11-change-in-rate-scope-and-computation-of-salesuse-taxes'},
+ MI:{currency:'USD',from:'1994-05-01',bps:600,source:'https://www.michigan.gov/treasury/reference/rab/content/1994/revenue-administrative-bulletin-1994-3',agency:'https://www.michigan.gov/taxes/business-taxes/sales-use-tax'},
  TX:{currency:'USD',from:'1990-07-01',bps:625,source:'https://comptroller.texas.gov/transparency/local/quarterly-report/hist.php',local:'https://comptroller.texas.gov/taxes/sales/faq/local.php',rounding:'https://comptroller.texas.gov/taxes/sales/faq/collection.php'},
  GE:{currency:'GEL',from:'2021-01-01',bps:1800,source:'https://www.matsne.gov.ge/en/document/view/1043717',article:'166–167',agency:'https://rs.ge/LegalEntityTaxes?cat=3&tab=1'},
  EE:{currency:'EUR',from:'2025-07-01',bps:2400,source:'https://www.emta.ee/en/admin/content/handbook_article/39'},
@@ -19,7 +21,7 @@ function round(n,d){
 }
 export function liability({market,period,sales,remittances}){
  check(Object.hasOwn(rules,market)&&iso(period+'-01'),'unsupported scope');
- const rule=rules[market],tx=market==='TX',ids=new Set();
+ const rule=rules[market],us=rule.currency==='USD',tx=market==='TX',ids=new Set();
  check(Array.isArray(sales)&&sales.length>0&&Array.isArray(remittances)&&sales.length+remittances.length<=1000,'size');
  function unique(row){check(evidence(row.id)&&!ids.has(row.id),'duplicate or missing evidence ID');ids.add(row.id)}
  const rows=sales.map(x=>{
@@ -31,13 +33,14 @@ export function liability({market,period,sales,remittances}){
   if(x.net<0||x.collected<0)issues.push('link refund to original sale');
   if(x.domestic!==true)issues.push('check place of supply');
   if(!evidence(x.decision)||x.registered!==true)issues.push('registration evidence');
-  if(tx&&x.nexus!=='confirmed')issues.push('nexus determination');
+  if(us&&x.nexus!=='confirmed')issues.push('nexus determination');
   if(x.marketplace!==false)issues.push('marketplace responsibility');
   if(x.category==='exempt'){
    if(!evidence(x.certificate))issues.push('exemption evidence');
-  }else if(x.category!==(tx?'standard-retail-goods':'standard-domestic'))issues.push('category review');
+  }else if(x.category!==(us?'standard-retail-goods':'standard-domestic'))issues.push('category review');
   if(tx&&(!evidence(x.locality)||!evidence(x.localSource)||!Number.isInteger(x.localBps)||x.localBps<0||x.localBps>200||
     !iso(x.localFrom)||!iso(x.localThrough)||x.date<x.localFrom||x.date>x.localThrough))issues.push('dated local rate and sourcing required');
+  if(us&&!tx&&(x.localBps!==0||!evidence(x.localSource)||x.net*rule.bps%10000!==0))issues.push('verify local treatment and fractional cents');
   const rateBps=issues.length?null:x.category==='exempt'?0:rule.bps+(tx?x.localBps:0);
   const expected=rateBps===null?null:round(BigInt(x.net)*BigInt(rateBps),10000n);
   if(expected!==null&&expected!==x.collected)issues.push('tax collected differs');

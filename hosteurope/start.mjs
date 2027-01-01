@@ -1,4 +1,5 @@
 import {openVault} from './vault.mjs';
+import {feed} from './fx.mjs';
 import {pilot} from './pilot.mjs';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -8,4 +9,4 @@ process.umask(0o077);
 const v=openVault(join(dir,'records'),readFileSync(join(dir,'key')));
 v.purge();
 setInterval(()=>v.purge(),60000).unref();
-pilot(v,'http://127.0.0.1:19364').listen(3464,'127.0.0.1');
+pilot(v,'http://127.0.0.1:19364',feed(join(dir,'fx.sqlite'))).listen(3464,'127.0.0.1');
