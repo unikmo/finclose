@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolveOnboardingPreset, ONBOARDING_PRESETS, onboardingHref } from '../lib/onboarding-presets';
+import { sampleRecords, sampleStatus } from '../lib/sample-reconciliation';
+import { solutionDirectory, solutions } from '../app/solutions-data';
+import sitemap from '../app/sitemap';
+
+const read = (path: string) => readFileSync(path, 'utf8');
+const HERO = 'The AI Month-End Prep Layer for EU Accounting';
+const SUB = 'Turn messy bank feeds, Wise/Revolut/Stripe payouts, and scattered PDFs into VAT-reconciled, audit-ready exports for SmartAccounts, DATEV, Lexoffice, and Xero—without replacing your existing ledger. Finbuks prepares the close; you or your accountant review only the exceptions and sign off.';
+
+test('homepage and how-it-works use the exact month-end positioning copy', () => {
+  const home = read('app/page.tsx');
+  const how = read('app/how-it-works/page.tsx');
+  assert.match(home, new RegExp(HERO));
+  assert.match(home, new RegExp(SUB.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  assert.match(how, new RegExp(HERO));
+  assert.match(how, /Payroll Payout Reconciliation/);
+  assert.doesNotMatch(home, /Payroll\s*\(Coming Soon\)|href="\/start\/payroll"|disabled.*Payroll/i);
+  assert.match(home, /<SecurityStrip/);
+  assert.match(how, /<ReconciliationPreview/);
+});
+
+test('five segment pages, pricing, sitemap and solutions navigation exist', () => {
+  const paths = ['e-residency', 'germany', 'uk', 'cross-border', 'partners'];
+  assert.deepEqual(solutionDirectory.map(item => item.path), paths);
+  const routes = sitemap().map(entry => entry.url);
+  for (const path of [...paths, 'pricing', 'how-it-works', 'start/balance-books']) {
+    assert.ok(routes.includes('https://finbuks.com/' + path) || (path === 'how-it-works' && routes.includes('https://finbuks.com/how-it-works')));
+    if (paths.includes(path)) assert.match(read('app/' + path + '/page.tsx'), /SolutionLanding/);
+  }
+  assert.ok(routes.includes('https://finbuks.com/pricing'));
+  assert.match(read('app/marketing-nav.tsx'), /SolutionsMenu/);
+  assert.match(read('app/site-footer.tsx'), /solutionDirectory\.map/);
+  assert.match(solutions['e-residency'].subheadline, /majandusaasta aruanne/);
+  assert.match(solutions.germany.subheadline, /§13b/);
+  assert.match(solutions.germany.subheadline, /GoBD/);
+  assert.match(solutions.uk.subheadline, /CT600/);
+  assert.match(solutions.partners.subheadline, /20% recurring referral revenue share/);
+});
+
+test('pricing, sample preview and security strip match the public offer', () => {
+  const pricing = read('app/pricing/page.tsx');
+  for (const value of ['€39', '€349/yr', '€89', '€799/yr', '€199', '€15 per extra entity', '250 tx/mo', '1,500 tx/mo', 'Payroll Payout Reconciliation', '20% partner revenue share', 'free 1-month preview']) {
+    assert.ok(pricing.includes(value), value);
+  }
+  const preview = read('app/reconciliation-preview.tsx');
+  assert.match(preview, /Sample data/);
+  assert.match(preview, /Auto-Matched|sampleStatus/);
+  assert.equal(sampleStatus.matched, 'Auto-Matched');
+  assert.equal(sampleStatus.review, 'Needs Review');
+  assert.equal(sampleRecords.length, 2);
+  const trust = read('app/security-strip.tsx');
+  for (const value of ['EU-Only Hosting', 'GDPR Compliance', 'Read-Only Prep Layer (Zero Unapproved Ledger Posts)', 'Full Audit Trail Export']) {
+    assert.ok(trust.includes(value), value);
+  }
+});
+
+test('balance-books onboarding is three fast steps with ledger presets', () => {
+  assert.deepEqual(Object.values(ONBOARDING_PRESETS).map(preset => [preset.label, preset.ledger]), [
+    ['Estonia (OÜ / e-Residency)', 'SmartAccounts'],
+    ['Germany (UG / GmbH / Freiberufler)', 'Lexoffice / DATEV'],
+    ['United Kingdom (Ltd)', 'Xero'],
+    ['EU Cross-Border', 'Existing ledger']
+  ]);
+  assert.equal(resolveOnboardingPreset('balance-books', 'germany'), 'germany');
+  assert.equal(onboardingHref('uk'), '/start/balance-books?preset=uk');
+  const onboarding = read('app/start/[service]/MonthEndOnboarding.tsx');
+  assert.match(onboarding, /Select Country & Existing Ledger/);
+  assert.match(onboarding, /Upload One Sample Month/);
+  assert.match(onboarding, /Review Flagged Exceptions & Export/);
+  assert.match(onboarding, /accept="\.xlsx,\.csv,\.pdf,\.png,\.jpg,\.jpeg"/);
+  assert.match(read('app/start/[service]/page.tsx'), /MonthEndOnboarding/);
+});
+
+test('canonical host middleware redirects www to apex in one hop', () => {
+  const middleware = read('middleware.ts');
+  assert.match(middleware, /www\.\$\{APEX_HOST\}/);
+  assert.match(middleware, /308/);
+  assert.match(read('app/robots.ts'), /sitemap/);
+});
