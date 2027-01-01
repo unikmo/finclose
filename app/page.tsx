@@ -3,11 +3,11 @@ import type { Metadata } from 'next';
 import MarketingNav from './marketing-nav';
 import SecurityStrip from './security-strip';
 
-const HERO_HEADLINE = 'The AI Month-End Prep Layer for EU Accounting';
-const HERO_SUBHEADLINE = 'Reconcile bank feeds, Stripe/Wise payouts and PDFs for SmartAccounts, DATEV, Lexoffice and Xero. Keep your ledger. Humans review exceptions.';
+const HERO_HEADLINE = 'The AI Month-End Prep Layer for Freelancers, Solo Founders & Small Businesses';
+const HERO_SUBHEADLINE = 'Finbuks sits on top of your existing ledger. Match payments to receipts, flag exceptions and send your accountant a pack for sign-off.';
 
 export const metadata: Metadata = {
-  title: 'Finbuks — AI Month-End Prep Layer for EU Accounting',
+  title: 'Finbuks — AI Month-End Prep Layer for Freelancers, Solo Founders & Small Businesses',
   description: HERO_SUBHEADLINE,
   alternates: { canonical: '/' },
   openGraph: {
@@ -21,7 +21,7 @@ const pipeline = [
   { label: 'Collect', detail: 'Bank feeds, payouts and PDFs' },
   { label: 'Match', detail: 'VAT-aware reconciliation' },
   { label: 'Flag', detail: 'Exceptions only' },
-  { label: 'Export', detail: 'Audit-ready review pack' }
+  { label: 'Export', detail: 'Review pack' }
 ];
 
 function BookCloseIcon() {
@@ -56,7 +56,7 @@ export default function Home() {
           <div className="help-trust-row" aria-label="Finbuks capabilities">
             <span>Existing ledger stays in place</span>
             <span>Human review of exceptions</span>
-            <span>Audit-ready export</span>
+            <span>Reviewer sign-off</span>
           </div>
         </div>
 
@@ -91,7 +91,7 @@ export default function Home() {
             </div>
             <div className="help-card-copy">
               <h2>Prepare the month-end pack</h2>
-              <p>VAT-reconciled exports for the ledger you already use. You or your accountant review only the exceptions and sign off.</p>
+              <p>Keep your current ledger. Review missing receipts, unmatched payments and tax questions with your accountant before posting.</p>
               <ul className="help-card-steps" aria-label="How Prepare the month-end pack works">
                 <li>Select country and ledger</li>
                 <li>Upload one sample month</li>
@@ -103,6 +103,18 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="prep-editorial market-notes" aria-labelledby="markets-heading">
+        <div>
+          <span className="prep-eyebrow">Country coverage</span>
+          <h2 id="markets-heading">What can I prepare?</h2>
+        </div>
+        <div>
+          <p><strong>United States.</strong> The prep engine matches USD statement rows to ledger entries. State and local sales tax stays with your accountant.</p>
+          <p><strong>Georgia (country).</strong> The generic engine can match GEL statement rows when GEL is set as the base currency. There is no Georgian bookkeeping tax mode.</p>
+          <p><strong>Estonia, Germany and the UK.</strong> Start with a country preset. Your adviser confirms VAT treatment and handles filing.</p>
+          <Link href="/partners">Explore Finbuks for accounting firms →</Link>
+        </div>
+      </section>
       <SecurityStrip />
     </main>
   );

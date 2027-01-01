@@ -5,7 +5,7 @@ export const solutionDirectory = [
   { path: 'germany', title: 'Germany' },
   { path: 'uk', title: 'United Kingdom' },
   { path: 'cross-border', title: 'Cross-Border EU' },
-  { path: 'partners', title: 'Accounting partners' }
+  { path: 'partners', title: 'Accounting Firms' }
 ] as const;
 
 export type SolutionPath = typeof solutionDirectory[number]['path'];
@@ -50,8 +50,8 @@ export const solutions: Record<SolutionPath, Solution> = {
     tags: ['Germany', 'Lexoffice', 'sevDesk', 'DATEV'],
     strengths: [
       { title: 'Bank, payout and receipts', description: 'Gather statements, payouts and invoices before adviser review.' },
-      { title: 'Reverse-charge checks', description: 'Flag §13b items with evidence attached. Your adviser decides treatment.' },
-      { title: 'GoBD-aligned exports', description: 'Hand over journals, evidence and an audit trail without migrating the ledger.' }
+      { title: 'Reverse-charge checks', description: 'Collect evidence for your adviser to check §13b treatment.' },
+      { title: 'Evidence for GoBD review', description: 'Hand over journals, evidence and an audit trail without migrating the ledger.' }
     ],
     partnerTitle: 'For Steuerberater teams',
     partnerBody: 'Triage client packs, reverse-charge questions and missing receipts before sign-off.',
@@ -90,20 +90,20 @@ export const solutions: Record<SolutionPath, Solution> = {
     caveat: 'A preset is a workflow choice, not a tax jurisdiction.'
   },
   partners: {
-    eyebrow: 'Accounting practices',
-    headline: 'Exception queue for accounting partners',
-    subheadline: 'Prepare each client pack so your team reviews exceptions and keeps sign-off.',
-    cta: 'Talk to us about a partner practice →',
-    href: '/contact?topic=partners',
-    tags: ['Multi-client queue', 'Partner sign-off', '20% referral share'],
+    eyebrow: 'Practice demo',
+    headline: 'Month-end prep for accounting firms & Steuerberater',
+    subheadline: 'Turn each client’s shoebox of receipts into a review pack. Your team works through one exception queue and keeps final sign-off.',
+    cta: 'Request a practice demo →',
+    href: '#practice-demo',
+    tags: ['Multi-client queue', 'Evidence requests', 'Partner sign-off'],
     strengths: [
-      { title: 'Client exception queue', description: 'See which packs are ready and which still need evidence or matching.' },
-      { title: 'Firm keeps sign-off', description: 'Your team decides treatment. Nothing posts to the external ledger.' },
-      { title: 'Referral share', description: 'Referring practices can receive a 20% recurring share, subject to agreement.' }
+      { title: 'Collect missing receipts', description: 'Match each client’s statements to documents. Group the missing receipts into one request for that client.' },
+      { title: 'Review exceptions', description: 'See which clients need attention. Check unmatched payouts, missing invoices and tax questions before closing the month.' },
+      { title: 'Keep final sign-off', description: 'Your reviewer approves the proposed entries. Your firm keeps its ledger and controls posting and filing.' }
     ],
-    partnerTitle: 'Start with one conversation',
-    partnerBody: 'Tell us client count, ledger and bottleneck before any paid engagement.',
-    caveat: 'Commercial terms are agreed in writing before activation.',
+    partnerTitle: '€199 per month for 10 client entities',
+    partnerBody: 'Each additional entity costs €15 per month. Referring firms can receive a 20% recurring share, subject to written agreement.',
+    caveat: 'Use sample records for the demo. Leave client data out of your request.',
     partnerCta: true
   }
 };

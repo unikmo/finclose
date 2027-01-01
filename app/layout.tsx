@@ -12,10 +12,10 @@ import { sourceSans, sourceSerif } from './fonts';
 export const metadata: Metadata = {
   metadataBase: new URL('https://finbuks.com'),
   title: {
-    default: 'Finbuks — AI Month-End Prep Layer for EU Accounting',
+    default: 'Finbuks — AI Month-End Prep Layer for Freelancers, Solo Founders & Small Businesses',
     template: '%s | Finbuks'
   },
-  description: 'Month-end prep for EU accounting. Humans review only the exceptions.',
+  description: 'Finbuks sits on top of your existing ledger. Match payments to receipts, flag exceptions and send your accountant a pack for sign-off.',
   icons: {
     icon: [{ url: '/icon.png', type: 'image/png' }],
     shortcut: '/icon.png',

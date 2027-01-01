@@ -35,7 +35,7 @@ export default function SolutionLanding({ path }: { path: SolutionPath }) {
         <section className="solution-workflow" aria-label="Preparation scope">
           <div className="solution-section-heading">
             <p className="prep-eyebrow">AI month-end prep · focused human sign-off</p>
-            <h2>Prepared for review. Still under your control.</h2>
+            <h2>{page.partnerCta ? 'From client receipts to partner review' : 'Prepared for review. Still under your control.'}</h2>
           </div>
           <div className="solution-columns">
             {page.strengths.map((point, index) => (
@@ -54,11 +54,11 @@ export default function SolutionLanding({ path }: { path: SolutionPath }) {
             <h2 id="partner-heading">{page.partnerTitle}</h2>
             <p>{page.partnerBody}</p>
           </div>
-          <Link className="home-cta" href={page.partnerCta ? '/contact?topic=partners' : '/partners'}>
-            {page.partnerCta ? 'Request a practice conversation →' : 'Explore Finbuks for firms →'}
+          <Link className="home-cta" href={page.partnerCta ? '#practice-demo' : '/partners'}>
+            {page.partnerCta ? 'Request a practice demo →' : 'Explore Finbuks for firms →'}
           </Link>
         </section>
-        {path === 'partners' && <LeadForm source="partners" />}
+        {path === 'partners' && <div id="practice-demo"><LeadForm source="partners" /></div>}
         <SecurityStrip />
       </article>
     </main>

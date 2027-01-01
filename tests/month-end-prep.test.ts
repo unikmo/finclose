@@ -7,8 +7,8 @@ import { solutionDirectory, solutions } from '../app/solutions-data';
 import sitemap from '../app/sitemap';
 
 const read = (path: string) => readFileSync(path, 'utf8');
-const HERO = 'The AI Month-End Prep Layer for EU Accounting';
-const SUB = 'Reconcile bank feeds, Stripe/Wise payouts and PDFs for SmartAccounts, DATEV, Lexoffice and Xero. Keep your ledger. Humans review exceptions.';
+const HERO = 'The AI Month-End Prep Layer for Freelancers, Solo Founders & Small Businesses';
+const SUB = 'Finbuks sits on top of your existing ledger. Match payments to receipts, flag exceptions and send your accountant a pack for sign-off.';
 const MARKETING_FILES = [
   'app/page.tsx',
   'app/how-it-works/page.tsx',
