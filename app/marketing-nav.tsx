@@ -1,11 +1,12 @@
 import Link from 'next/link';
+import FinbuksWordmark from './finbuks-wordmark';
 import SolutionsMenu from './solutions-menu';
 
 export default function MarketingNav({ current }: { current?: string }) {
   return (
     <header className="home-nav">
       <Link href="/" className="home-brand home-brand-wordmark" aria-label="Finbuks home">
-        <img src="/brand/finbuks-logo-approved-on-dark.png" alt="Finbuks" className="home-wordmark" />
+        <FinbuksWordmark />
       </Link>
       <nav className="home-menu" aria-label="Main navigation">
         <SolutionsMenu />

@@ -4,7 +4,7 @@ import MarketingNav from './marketing-nav';
 import SecurityStrip from './security-strip';
 
 const HERO_HEADLINE = 'The AI Month-End Prep Layer for EU Accounting';
-const HERO_SUBHEADLINE = 'Turn messy bank feeds, Wise/Revolut/Stripe payouts, and scattered PDFs into VAT-reconciled, audit-ready exports for SmartAccounts, DATEV, Lexoffice, and Xero—without replacing your existing ledger. Finbuks prepares the close; you or your accountant review only the exceptions and sign off.';
+const HERO_SUBHEADLINE = 'Reconcile bank feeds, Stripe/Wise payouts, and PDFs for SmartAccounts, DATEV, Lexoffice, and Xero—without replacing your existing ledger. You or your accountant review only the exceptions and sign off.';
 
 export const metadata: Metadata = {
   title: 'Finbuks — AI Month-End Prep Layer for EU Accounting',
@@ -16,17 +16,6 @@ export const metadata: Metadata = {
     url: '/'
   }
 };
-
-const products = [
-  {
-    number: '01',
-    title: 'Prepare the month-end pack',
-    description: 'VAT-reconciled exports for the ledger you already use. You or your accountant review only the exceptions and sign off.',
-    href: '/start/balance-books',
-    tag: 'Month-end prep',
-    steps: ['Select country and ledger', 'Upload one sample month', 'Review exceptions and export']
-  }
-];
 
 const pipeline = [
   { label: 'Collect', detail: 'Bank feeds, payouts and PDFs' },
@@ -71,30 +60,6 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="help-grid help-grid-primary" aria-label="Finbuks products">
-          {products.map((product) => (
-            <Link key={product.number} href={product.href} className="help-card help-card-primary">
-              <div className="help-card-top">
-                <span className="help-card-icon" aria-hidden="true">
-                  <BookCloseIcon />
-                </span>
-                <span className="help-number">{product.number}</span>
-                <span className="help-tag">{product.tag}</span>
-              </div>
-              <div className="help-card-copy">
-                <h2>{product.title}</h2>
-                <p>{product.description}</p>
-                <ul className="help-card-steps" aria-label={`How ${product.title} works`}>
-                  {product.steps.map((step) => (
-                    <li key={step}>{step}</li>
-                  ))}
-                </ul>
-              </div>
-              <span className="help-arrow" aria-hidden="true">→</span>
-            </Link>
-          ))}
-        </div>
-
         <div className="pipeline" aria-label="How Finbuks works">
           {pipeline.map((step, i) => (
             <div className="pipeline-step" key={step.label}>
@@ -109,20 +74,32 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="payroll-payout-reconciliation" className="prep-editorial" aria-labelledby="payroll-heading">
+      <section className="prep-editorial month-end-pack" aria-labelledby="month-end-pack-heading">
         <div>
-          <span className="prep-eyebrow">External payroll stays external</span>
-          <h2 id="payroll-heading">Payroll Payout Reconciliation</h2>
-          <p>Match external payroll summary exports against bank salary and tax transfers. Finbuks does not calculate payroll, produce payslips or take on payroll-calculation liability.</p>
+          <span className="prep-eyebrow">Month-end prep</span>
+          <h2 id="month-end-pack-heading">Prepare the month-end pack</h2>
+          <p>VAT-reconciled exports for the ledger you already use. You or your accountant review only the exceptions and sign off.</p>
         </div>
-        <div className="prep-editorial-detail">
-          <h3>Reconcile payouts, not payroll runs.</h3>
-          <ul>
-            <li>Use the payroll provider’s summary export and the bank statement.</li>
-            <li>Flag differences between expected salary or tax transfers and the amounts that actually left the bank.</li>
-            <li>Payroll calculation, filings and payments remain with the external payroll provider.</li>
-          </ul>
-          <Link href="/pricing">See Growth SME pricing →</Link>
+        <div className="help-grid help-grid-primary" aria-label="Finbuks products">
+          <Link href="/start/balance-books" className="help-card help-card-primary">
+            <div className="help-card-top">
+              <span className="help-card-icon" aria-hidden="true">
+                <BookCloseIcon />
+              </span>
+              <span className="help-number">01</span>
+              <span className="help-tag">Month-end prep</span>
+            </div>
+            <div className="help-card-copy">
+              <h2>Prepare the month-end pack</h2>
+              <p>VAT-reconciled exports for the ledger you already use. You or your accountant review only the exceptions and sign off.</p>
+              <ul className="help-card-steps" aria-label="How Prepare the month-end pack works">
+                <li>Select country and ledger</li>
+                <li>Upload one sample month</li>
+                <li>Review exceptions and export</li>
+              </ul>
+            </div>
+            <span className="help-arrow" aria-hidden="true">→</span>
+          </Link>
         </div>
       </section>
 

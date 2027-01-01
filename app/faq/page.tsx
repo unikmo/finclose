@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import MarketingNav from '../marketing-nav';
 
 export const metadata: Metadata = {
   title: 'FAQ',
@@ -12,7 +13,6 @@ const questions = [
   ['What do I get when the books are finished?', 'Two things: the finished accounting records for your accountant, and an Owner Financial Summary for you. It explains sales, costs, profit or loss, cash, what customers owe you, what you owe suppliers, taxes and loans in plain language. It uses the same final accounting figures; it does not treat bank money in and out as profit.'],
   ['How does onboarding start?', 'Select the country and existing ledger, upload one sample month, then review flagged exceptions and export. Full historical trial balances can wait until after the preview.'],
   ['What can I upload?', 'CSV, PDF, XLSX, PNG or JPG, up to 25 MB. Bank statements, receipts and Wise/Stripe/PayPal payout exports are the sample-month inputs. PDF statements must be text, not scans.'],
-  ['Does Finbuks run payroll?', 'No. Payroll Payout Reconciliation only matches external payroll summary exports against bank salary and tax transfers. There is zero automated payroll calculation.'],
   ['Why are my files held for review?', 'During the pilot, uploads are quarantined until an administrator clears them. Nothing is processed before that.'],
   ['Are the VAT figures a return?', 'No. They are an estimate and a worksheet for your accountant. They are not a filing. Estonian rules are a draft that an accountant has not yet checked.'],
   ['How long is my data kept?', 'Review packs are deleted automatically after a set time. The date shows on each pack. A signed-off pack is kept longer.'],
@@ -21,13 +21,8 @@ const questions = [
 
 export default function Faq() {
   return (
-    <main className="pr-shell">
-      <header className="pr-nav">
-        <Link href="/" className="pr-brand" aria-label="Finbuks home">
-          <span className="pr-logo">F</span>
-          <span>Finbuks <em>FAQ</em></span>
-        </Link>
-      </header>
+    <main className="home-shell month-end-home">
+      <MarketingNav />
       <section className="pr-body">
         <h1>FAQ</h1>
         {questions.map(([q, a]) => (
