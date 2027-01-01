@@ -1,4 +1,4 @@
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
 
 export type MailMessage = {
   to: string;
@@ -13,11 +13,33 @@ export type MailResult = { ok: boolean; skipped?: boolean; error?: string };
 type TransportKind = 'smtp' | 'resend' | 'mailgun';
 
 const emailPattern = /^[^\s@<>\r\n]+@[^\s@<>\r\n]+\.[^\s@<>\r\n]+$/;
+const DEFAULT_RETRY_DELAYS_MS = [8000, 16000, 32000, 64000];
 
 let testTransport: { send: (message: MailMessage) => Promise<void> } | null = null;
+let retryDelaysMs = DEFAULT_RETRY_DELAYS_MS;
+let smtpTransport: Transporter | null = null;
+let smtpTransportKey = '';
+let queueTail: Promise<void> = Promise.resolve();
+let inFlight = 0;
+let maxInFlight = 0;
 
 export function setMailTransportForTests(transport: { send: (message: MailMessage) => Promise<void> } | null) {
   testTransport = transport;
+  retryDelaysMs = transport ? [0, 0, 0, 0] : DEFAULT_RETRY_DELAYS_MS;
+  inFlight = 0;
+  maxInFlight = 0;
+}
+
+export function setMailRetryDelaysForTests(delays: number[] | null) {
+  retryDelaysMs = delays || DEFAULT_RETRY_DELAYS_MS;
+}
+
+export function mailQueueStatsForTests() {
+  return { inFlight, maxInFlight };
+}
+
+export async function waitForMailQueueForTests() {
+  await queueTail;
 }
 
 function env(name: string) {
@@ -61,31 +83,65 @@ export function mailConfigured() {
   return Boolean(smtp.host && smtp.user && smtp.pass);
 }
 
+function errorCode(error: unknown) {
+  return String((error as { code?: string })?.code || '');
+}
+
+function errorStatus(error: unknown) {
+  return Number(
+    (error as { responseCode?: number; status?: number })?.responseCode
+    || (error as { status?: number })?.status
+    || 0
+  );
+}
+
+function errorText(error: unknown) {
+  return String((error as { message?: string; response?: string })?.message || (error as { response?: string })?.response || '');
+}
+
 function isAuthError(error: unknown) {
-  const code = String((error as { code?: string; responseCode?: number })?.code || '');
-  const status = Number((error as { responseCode?: number })?.responseCode || 0);
+  const code = errorCode(error);
+  const status = errorStatus(error);
   return code === 'EAUTH' || status === 535 || status === 534;
 }
 
 function isServerError(error: unknown) {
-  const status = Number((error as { responseCode?: number; status?: number })?.responseCode || (error as { status?: number })?.status || 0);
+  const status = errorStatus(error);
   return status >= 500 && status <= 599;
 }
 
-function isTransient(error: unknown) {
-  if (isAuthError(error) || isServerError(error)) return false;
-  const code = String((error as { code?: string })?.code || '');
-  return ['ECONNECTION', 'ETIMEDOUT', 'ESOCKET', 'ECONNRESET', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN'].includes(code)
-    || /tls|socket|timeout|network/i.test(String((error as Error)?.message || ''));
+export function isTransientMailError(error: unknown) {
+  if (isAuthError(error)) return false;
+  const status = errorStatus(error);
+  if (status === 421) return true;
+  if (isServerError(error)) return false;
+  const code = errorCode(error);
+  if (['ESOCKET', 'ECONNECTION', 'ETIMEDOUT', 'EDNS', 'ECONNRESET', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN'].includes(code)) {
+    return true;
+  }
+  return /421|too many concurrent|tls|socket|timeout|network|dns/i.test(errorText(error));
 }
 
 async function sleep(ms: number) {
+  if (ms <= 0) return;
   await new Promise(resolve => setTimeout(resolve, ms));
 }
 
-async function sendSmtp(message: MailMessage) {
+function enqueue<T>(work: () => Promise<T>): Promise<T> {
+  const run = queueTail.then(work, work);
+  queueTail = run.then(() => undefined, () => undefined);
+  return run;
+}
+
+function pooledSmtpTransport() {
   const smtp = smtpConfig();
-  const transport = nodemailer.createTransport({
+  const key = `${smtp.host}:${smtp.port}:${smtp.secure}:${smtp.user}`;
+  if (smtpTransport && smtpTransportKey === key) return smtpTransport;
+  if (smtpTransport) smtpTransport.close();
+  smtpTransport = nodemailer.createTransport({
+    pool: true,
+    maxConnections: 1,
+    maxMessages: 50,
     host: smtp.host,
     port: smtp.port,
     secure: smtp.secure,
@@ -96,7 +152,12 @@ async function sendSmtp(message: MailMessage) {
     disableFileAccess: true,
     disableUrlAccess: true
   });
-  await transport.sendMail({
+  smtpTransportKey = key;
+  return smtpTransport;
+}
+
+async function sendSmtp(message: MailMessage) {
+  await pooledSmtpTransport().sendMail({
     from: mailFrom(),
     to: message.to,
     replyTo: message.replyTo || mailReplyTo(),
@@ -165,30 +226,54 @@ async function deliver(message: MailMessage) {
   return sendSmtp(message);
 }
 
-export async function sendMail(message: MailMessage): Promise<MailResult> {
+function logFinalFailure(message: MailMessage, error: unknown, attempts: number) {
+  const code = errorCode(error) || String(errorStatus(error) || 'UNKNOWN');
+  console.error('mail-send-failed', {
+    code,
+    responseCode: errorStatus(error) || undefined,
+    message: errorText(error) || undefined,
+    to: message.to,
+    subject: message.subject,
+    attempts
+  });
+  return code;
+}
+
+async function sendMailNow(message: MailMessage): Promise<MailResult> {
   if (!emailPattern.test(message.to)) return { ok: false, error: 'invalid_recipient' };
   if (!mailConfigured()) {
     console.error('mail-not-configured', transportKind());
     return { ok: false, skipped: true, error: 'not_configured' };
   }
   let lastError: unknown;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  const maxAttempts = retryDelaysMs.length + 1;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
       await deliver(message);
       return { ok: true };
     } catch (error) {
       lastError = error;
-      if (!isTransient(error) || attempt === 2) break;
-      await sleep(200 * 2 ** attempt);
+      if (!isTransientMailError(error) || attempt === maxAttempts) break;
+      await sleep(retryDelaysMs[attempt - 1] || 0);
+    } finally {
+      inFlight = Math.max(0, inFlight - 1);
     }
   }
-  const code = String((lastError as { code?: string; status?: number })?.code || (lastError as { status?: number })?.status || 'UNKNOWN');
-  console.error('mail-send-failed', code);
-  return { ok: false, error: code };
+  return { ok: false, error: logFinalFailure(message, lastError, maxAttempts) };
+}
+
+export async function sendMail(message: MailMessage): Promise<MailResult> {
+  return enqueue(() => sendMailNow(message));
 }
 
 export function sendMailNonBlocking(message: MailMessage) {
   void sendMail(message).catch(error => {
-    console.error('mail-send-unhandled', (error as Error).message);
+    console.error('mail-send-unhandled', {
+      message: (error as Error).message,
+      to: message.to,
+      subject: message.subject
+    });
   });
 }
