@@ -43,11 +43,12 @@ test('homepage and how-it-works use the exact month-end positioning copy', () =>
   assert.match(how, /<ReconciliationPreview/);
 });
 
-test('five segment pages, pricing, sitemap and solutions navigation exist', () => {
-  const paths = ['e-residency', 'germany', 'uk', 'cross-border', 'partners'];
+test('canonical segment pages, pricing, sitemap and solutions navigation exist', () => {
+  const paths = ['e-residency', 'germany', 'uk', 'cross-border', 'partners', 'usa', 'georgia', 'solo-freelance', 'small-business', 'steuerberater'];
   assert.deepEqual(solutionDirectory.map(item => item.path), paths);
   const routes = sitemap().map(entry => entry.url);
-  for (const path of [...paths, 'pricing', 'how-it-works', 'start/balance-books']) {
+  assert.equal(new Set(Object.values(solutions).map(x=>x.headline)).size,paths.length);
+  for (const path of [...paths.map(p=>p==='partners'?'accounting-firms':p==='e-residency'?'e-residency-accounting':p), 'pricing', 'how-it-works', 'start/balance-books']) {
     assert.ok(routes.includes('https://finbuks.com/' + path) || (path === 'how-it-works' && routes.includes('https://finbuks.com/how-it-works')));
     if (paths.includes(path)) assert.match(read('app/' + path + '/page.tsx'), /SolutionLanding/);
   }

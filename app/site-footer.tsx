@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import FinbuksWordmark from './finbuks-wordmark';
-import { solutionDirectory } from './solutions-data';
+import { canonicalSolution, solutionDirectory } from './solutions-data';
 
 export default function SiteFooter() {
   return (
@@ -22,7 +22,7 @@ export default function SiteFooter() {
           <div>
             <strong>Solutions</strong>
             {solutionDirectory.map(solution => (
-              <Link key={solution.path} href={'/' + solution.path}>{solution.title}</Link>
+              <Link key={canonicalSolution(solution.path)} href={'/' + canonicalSolution(solution.path)}>{solution.title}</Link>
             ))}
           </div>
           <div>

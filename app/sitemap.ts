@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { solutionDirectory } from './solutions-data';
+import { canonicalSolution, solutionDirectory } from './solutions-data';
 
 const BASE_URL = 'https://finbuks.com';
 
@@ -16,7 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: page === 'legal' || page === 'privacy' ? 0.5 : 0.6
     })),
     ...solutionDirectory.map(solution => ({
-      url: `${BASE_URL}/${solution.path}`,
+      url: `${BASE_URL}/${canonicalSolution(solution.path)}`,
       lastModified: now,
       changeFrequency: 'monthly' as const,
       priority: 0.9

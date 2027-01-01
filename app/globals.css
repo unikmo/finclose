@@ -307,3 +307,6 @@ h1,h2,h3,h4,
 .market-notes a{text-decoration:underline;text-underline-offset:4px}
 .home-nav .home-menu{flex-wrap:wrap;row-gap:12px}
 @media(max-width:740px){.home-nav{flex-wrap:wrap;gap:16px}.home-nav .home-menu{width:100%;justify-content:flex-start;font-size:13px}}
+
+.home-menu .solutions-menu-list{max-height:65dvh;overflow-y:auto;overscroll-behavior:contain}
+.solution-hero h1{overflow-wrap:anywhere;hyphens:auto}
