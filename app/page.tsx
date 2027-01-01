@@ -4,7 +4,7 @@ import MarketingNav from './marketing-nav';
 import SecurityStrip from './security-strip';
 
 const HERO_HEADLINE = 'The AI Month-End Prep Layer for EU Accounting';
-const HERO_SUBHEADLINE = 'Reconcile bank feeds, Stripe/Wise payouts, and PDFs for SmartAccounts, DATEV, Lexoffice, and Xero—without replacing your existing ledger. You or your accountant review only the exceptions and sign off.';
+const HERO_SUBHEADLINE = 'Reconcile bank feeds, Stripe/Wise payouts and PDFs for SmartAccounts, DATEV, Lexoffice and Xero. Keep your ledger. Humans review exceptions.';
 
 export const metadata: Metadata = {
   title: 'Finbuks — AI Month-End Prep Layer for EU Accounting',
@@ -77,8 +77,8 @@ export default function Home() {
       <section className="prep-editorial month-end-pack" aria-labelledby="month-end-pack-heading">
         <div>
           <span className="prep-eyebrow">Month-end prep</span>
-          <h2 id="month-end-pack-heading">Prepare the month-end pack</h2>
-          <p>VAT-reconciled exports for the ledger you already use. You or your accountant review only the exceptions and sign off.</p>
+          <h2 id="month-end-pack-heading">Three steps to export</h2>
+          <p>Choose a ledger, upload one sample month, then review exceptions.</p>
         </div>
         <div className="help-grid help-grid-primary" aria-label="Finbuks products">
           <Link href="/start/balance-books" className="help-card help-card-primary">

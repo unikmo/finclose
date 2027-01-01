@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     default: 'Finbuks — AI Month-End Prep Layer for EU Accounting',
     template: '%s | Finbuks'
   },
-  description: 'The AI Month-End Prep Layer for EU Accounting. You or your accountant review only the exceptions and sign off.',
+  description: 'Month-end prep for EU accounting. Humans review only the exceptions.',
   icons: {
     icon: [{ url: '/icon.png', type: 'image/png' }],
     shortcut: '/icon.png',

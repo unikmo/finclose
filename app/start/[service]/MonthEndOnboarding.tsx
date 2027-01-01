@@ -31,7 +31,9 @@ export default function MonthEndOnboarding({ presetKey }: { presetKey?: Onboardi
   const [busy, setBusy] = useState(false);
 
   const selected = preset ? ONBOARDING_PRESETS[preset] : undefined;
-  const accountComplete = Boolean(user && (user.auth_mode !== 'FIREBASE_AUTH_SESSION' || user.email_verified === true));
+  const accountComplete = Boolean(user && user.email_verified === true);
+  const [verifyCode, setVerifyCode] = useState('');
+  const [pendingVerify, setPendingVerify] = useState(false);
   const uploadComplete = uploads.length > 0;
   const currentStep = !preset ? 0 : !uploadComplete ? 1 : 2;
   const runtimeBlocked = runtime?.real_data_allowed_by_config === false;
@@ -86,9 +88,15 @@ export default function MonthEndOnboarding({ presetKey }: { presetKey?: Onboardi
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(authMode === 'register' ? { name, email, password } : { email, password })
       });
-      setUser(result.user);
+      setUser(result.user || null);
       setPassword('');
-      setNote(result.verification_required ? 'Confirm the email link, then sign in again.' : 'Signed in. Upload one sample month next.');
+      if (result.verification_required) {
+        setPendingVerify(true);
+        setNote('Check your email for a verification link or 6-digit code.');
+      } else {
+        setPendingVerify(false);
+        setNote('Signed in. Upload one sample month next.');
+      }
     } catch (error: any) {
       setNote(`Error: ${error.message}`);
     } finally {
@@ -213,6 +221,29 @@ export default function MonthEndOnboarding({ presetKey }: { presetKey?: Onboardi
               <button className="service-primary" onClick={submitAccount} disabled={busy || !email || !password || (authMode === 'register' && !name)}>
                 {authMode === 'register' ? 'Create account & continue' : 'Sign in & continue'}
               </button>
+              {pendingVerify && (
+                <label>
+                  <span>6-digit code</span>
+                  <input value={verifyCode} onChange={e => setVerifyCode(e.target.value)} inputMode="numeric" maxLength={6} />
+                  <button className="service-primary" type="button" onClick={async () => {
+                    setBusy(true);
+                    try {
+                      const result = await api('/account/verify', {
+                        method: 'POST',
+                        headers: { 'content-type': 'application/json' },
+                        body: JSON.stringify({ email, code: verifyCode })
+                      });
+                      setUser(result.user || { user_id: '', name, email, email_verified: true });
+                      setPendingVerify(false);
+                      setNote('Email verified. Upload one sample month next.');
+                    } catch (error: any) {
+                      setNote(`Error: ${error.message}`);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }} disabled={busy || verifyCode.length !== 6}>Verify email</button>
+                </label>
+              )}
             </div>
           )}
 

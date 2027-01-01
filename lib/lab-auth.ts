@@ -11,6 +11,7 @@ export type FinbuksUser = {
   user_id: string;
   name: string;
   email: string;
+  email_verified?: boolean;
 };
 
 function httpError(message: string, status: number) {
@@ -59,6 +60,7 @@ function encodeSession(user: FinbuksUser) {
     uid: user.user_id,
     name: user.name,
     email: user.email,
+    email_verified: user.email_verified === true,
     exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS
   })).toString('base64url');
   const signature = crypto.createHmac('sha256', sessionSecret()).update(payload).digest('base64url');
@@ -80,7 +82,8 @@ function decodeSession(raw?: string | null): FinbuksUser | null {
     return {
       user_id: String(parsed.uid),
       name: String(parsed.name || ''),
-      email: String(parsed.email)
+      email: String(parsed.email),
+      email_verified: parsed.email_verified === true
     };
   } catch {
     return null;
@@ -117,7 +120,8 @@ export async function registerLabAccount(input: Record<string, unknown>) {
     ...user,
     password_hash: await passwordHash(password, salt),
     password_salt: salt,
-    status: 'ACTIVE',
+    status: 'PENDING_VERIFICATION',
+    email_verified: false,
     auth_mode: 'LAB_SCRYPT_SESSION',
     created_at: now,
     updated_at: now
@@ -131,7 +135,17 @@ export async function registerLabAccount(input: Record<string, unknown>) {
       created_at: now
     }
   });
-  return user;
+  const { issueVerification } = await import('./email-verification');
+  const { notifyAdmin } = await import('./admin-alert');
+  await issueVerification({ email, name, user_id: user.user_id });
+  notifyAdmin({
+    eventType: 'Registration',
+    userName: name,
+    userEmail: email,
+    details: { mode: 'LAB', status: 'PENDING_VERIFICATION' },
+    actionTaken: 'Account created pending email verification.'
+  });
+  return { ...user, email_verified: false };
 }
 
 export async function loginLabAccount(input: Record<string, unknown>) {
@@ -145,16 +159,20 @@ export async function loginLabAccount(input: Record<string, unknown>) {
   const a = Buffer.from(actual);
   const b = Buffer.from(expected);
   if (!expected || a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw httpError('email or password is incorrect', 401);
+  if (String(record.status || '') === 'PENDING_VERIFICATION' || record.email_verified === false) {
+    throw httpError('verify your email before signing in', 403);
+  }
   if (String(record.status || 'ACTIVE') !== 'ACTIVE') throw httpError('account is not active', 403);
   return {
     user_id: String(record.user_id),
     name: String(record.name || ''),
-    email: String(record.email || email)
+    email: String(record.email || email),
+    email_verified: true
   } satisfies FinbuksUser;
 }
 
 export function accountResponse(user: FinbuksUser) {
-  return setSessionCookie(NextResponse.json({ authenticated: true, user }), user);
+  return setSessionCookie(NextResponse.json({ authenticated: true, user: { ...user, email_verified: user.email_verified === true } }), user);
 }
 
 export function logoutResponse() {

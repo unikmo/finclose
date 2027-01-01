@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import MarketingNav from '../marketing-nav';
 import SecurityStrip from '../security-strip';
+import LeadForm from '../lead-form';
 
 export const metadata: Metadata = {
   title: 'Pricing',
@@ -70,6 +71,7 @@ export default function Pricing() {
           ))}
         </div>
         <p className="pricing-note">Starter includes a free 1-month preview. This page does not collect payment.</p>
+        <LeadForm source="pricing" />
         <SecurityStrip />
       </article>
     </main>

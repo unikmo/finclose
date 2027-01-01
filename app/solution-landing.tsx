@@ -4,6 +4,7 @@ import MarketingNav from './marketing-nav';
 import ReconciliationPreview from './reconciliation-preview';
 import SecurityStrip from './security-strip';
 import { solutions, type SolutionPath } from './solutions-data';
+import LeadForm from './lead-form';
 
 export function solutionMetadata(path: SolutionPath): Metadata {
   const page = solutions[path];
@@ -57,6 +58,7 @@ export default function SolutionLanding({ path }: { path: SolutionPath }) {
             {page.partnerCta ? 'Request a practice conversation →' : 'Explore Finbuks for firms →'}
           </Link>
         </section>
+        {path === 'partners' && <LeadForm source="partners" />}
         <SecurityStrip />
       </article>
     </main>

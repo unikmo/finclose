@@ -4,8 +4,8 @@ import MarketingNav from '../marketing-nav';
 import ReconciliationPreview from '../reconciliation-preview';
 import SecurityStrip from '../security-strip';
 
-const HERO_HEADLINE = 'The AI Month-End Prep Layer for EU Accounting';
-const HERO_SUBHEADLINE = 'Turn messy bank feeds, Wise/Revolut/Stripe payouts, and scattered PDFs into VAT-reconciled, audit-ready exports for SmartAccounts, DATEV, Lexoffice, and Xero—without replacing your existing ledger. Finbuks prepares the close; you or your accountant review only the exceptions and sign off.';
+const HERO_HEADLINE = 'How month-end prep works';
+const HERO_SUBHEADLINE = 'Select a ledger, upload one sample month, then review only the flagged exceptions before export.';
 
 export const metadata: Metadata = {
   title: 'How it works',
@@ -14,9 +14,9 @@ export const metadata: Metadata = {
 };
 
 const steps = [
-  ['Select Country & Existing Ledger', 'Choose Estonia + SmartAccounts, Germany + Lexoffice / DATEV, United Kingdom + Xero, or EU Cross-Border in about 10 seconds.'],
-  ['Upload One Sample Month', 'Add a bank statement CSV or PDF plus receipts, or a Wise/Stripe/PayPal payout export. Full historical trial balances wait until after the preview.'],
-  ['Review Flagged Exceptions & Export', 'Download an accountant-ready reconciliation pack. You or your accountant review only the exceptions and sign off.']
+  ['Select country and ledger', 'Pick a one-click preset in about 10 seconds.'],
+  ['Upload one sample month', 'Add a bank CSV or PDF, receipts, or a payout export.'],
+  ['Review exceptions and export', 'Download the review pack. A person signs off.']
 ];
 
 export default function HowItWorks() {
