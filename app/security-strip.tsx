@@ -22,7 +22,7 @@ export default function SecurityStrip() {
     <section className="security-strip" aria-label="EU Security and Trust">
       <div className="security-strip-heading">
         <p className="prep-eyebrow">EU Security & Trust</p>
-        <h2>Preparation stays inside a controlled review layer.</h2>
+        <h2>Controlled review layer</h2>
       </div>
       <div className="security-grid">
         {safeguards.map(item => (

@@ -5,8 +5,8 @@ export default function ReconciliationPreview() {
     <section className="sample-preview" id="sample-preview" aria-labelledby="sample-heading">
       <div className="sample-header">
         <p className="prep-eyebrow">Sample data · no upload required</p>
-        <h2 id="sample-heading">Raw Stripe and Wise lines beside ledger-ready journals</h2>
-        <p>This side-by-side table uses fictional sample data only. It shows how raw payout lines can become SmartAccounts or DATEV-ready journal lines, tagged Auto-Matched or Needs Review.</p>
+        <h2 id="sample-heading">Sample payout lines and journals</h2>
+        <p>Fictional rows only. Auto-Matched or Needs Review.</p>
       </div>
       <div className="sample-table" role="table" aria-label="Sample reconciliation preview">
         <div className="sample-row sample-table-head" role="row">

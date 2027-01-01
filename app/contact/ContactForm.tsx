@@ -25,7 +25,7 @@ export default function ContactForm() {
       form.reset();
       setStatus('sent');
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'Your message could not be sent. Please try again or email hello@finbuks.com.');
+      setError(e instanceof Error && e.message ? e.message : 'Please check the form and try again.');
       setStatus('error');
     }
   }

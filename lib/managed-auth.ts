@@ -96,12 +96,9 @@ async function identityToolkitRequest(payload: Record<string, unknown>) {
   return { response, body };
 }
 
-async function sendVerificationEmail(idToken: string) {
-  const { response, body } = await identityToolkitRequest({ requestType: 'VERIFY_EMAIL', idToken });
-  if (!response.ok) {
-    const code = String(body?.error?.message || 'EMAIL_VERIFICATION_FAILED');
-    if (!['TOO_MANY_ATTEMPTS_TRY_LATER'].includes(code)) throw httpError(`Firebase verification email failed: ${code}`, 502);
-  }
+async function sendOwnVerificationEmail(user: { uid: string; email: string; name?: string }) {
+  const { issueVerification } = await import('./email-verification');
+  await issueVerification({ email: user.email, name: user.name || user.email, user_id: user.uid });
 }
 
 export async function requestPasswordReset(input: Record<string, unknown>) {
@@ -130,7 +127,7 @@ export async function resendVerification(input: Record<string, unknown>) {
   const idToken = await firebasePasswordSignIn(email, password, false);
   const decoded = await getAuth(firebaseApp()).verifyIdToken(idToken, true);
   if (decoded.email_verified === true) return NextResponse.json({ accepted: true, already_verified: true });
-  await sendVerificationEmail(idToken);
+  await sendOwnVerificationEmail({ uid: decoded.uid, email, name: String(decoded.name || '') });
   return NextResponse.json({ accepted: true, verification_required: true });
 }
 
@@ -169,6 +166,7 @@ export async function createFirebaseSessionResponse(idToken: string) {
     throw httpError('recent sign-in is required before creating a Finbuks session', 401);
   }
   if (!decoded.email) throw httpError('email identity is required', 403);
+  if (decoded.email_verified !== true) throw httpError('verify your email before creating a Finbuks session', 403);
   const cookie = await auth.createSessionCookie(idToken, { expiresIn: FIREBASE_SESSION_MS });
   const user = managedUserFromClaims(decoded as unknown as Record<string, unknown>);
   const response = NextResponse.json({
@@ -198,17 +196,25 @@ export async function registerManagedAccount(input: Record<string, unknown>) {
   const password = normalizedPassword(input.password);
   await consumeAuthRateLimit('register', email, 5);
   const auth = getAuth(firebaseApp());
+  let created;
   try {
-    await auth.createUser({ email, password, displayName: name, disabled: false });
+    created = await auth.createUser({ email, password, displayName: name, disabled: false, emailVerified: false });
   } catch (error: any) {
     const code = String(error?.code || '');
     if (code.includes('email-already-exists')) throw httpError('an account already exists for this email', 409);
     if (code.includes('invalid-password') || code.includes('invalid-email')) throw httpError('account details are invalid', 400);
     throw error;
   }
-  const idToken = await firebasePasswordSignIn(email, password, false);
-  await sendVerificationEmail(idToken);
-  return createFirebaseSessionResponse(idToken);
+  await sendOwnVerificationEmail({ uid: created.uid, email, name });
+  const { notifyAdmin } = await import('./admin-alert');
+  notifyAdmin({
+    eventType: 'Registration',
+    userName: name,
+    userEmail: email,
+    details: { mode: 'FIREBASE', status: 'PENDING_VERIFICATION' },
+    actionTaken: 'Account created pending email verification.'
+  });
+  return NextResponse.json({ authenticated: false, verification_required: true, user: { user_id: created.uid, name, email, email_verified: false } });
 }
 
 export async function loginManagedAccount(input: Record<string, unknown>) {
@@ -219,7 +225,10 @@ export async function loginManagedAccount(input: Record<string, unknown>) {
   const password = normalizedPassword(input.password);
   const idToken = await firebasePasswordSignIn(email, password);
   const decoded = await getAuth(firebaseApp()).verifyIdToken(idToken, true);
-  if (decoded.email_verified !== true) await sendVerificationEmail(idToken);
+  if (decoded.email_verified !== true) {
+    await sendOwnVerificationEmail({ uid: decoded.uid, email, name: String(decoded.name || '') });
+    throw httpError('verify your email before signing in', 403);
+  }
   return createFirebaseSessionResponse(idToken);
 }
 
@@ -227,7 +236,7 @@ export async function currentManagedUser(req: NextRequest): Promise<ManagedUser 
   if (!isRealDataMode()) {
     const user = currentLegacyUser(req);
     if (!user) return null;
-    return { ...user, email_verified: false, auth_mode: 'LAB_ACCOUNT_SESSION' };
+    return { ...user, email_verified: user.email_verified === true, auth_mode: 'LAB_ACCOUNT_SESSION' };
   }
   const raw = req.cookies.get(FIREBASE_SESSION_COOKIE)?.value;
   if (!raw) return null;
@@ -245,7 +254,7 @@ export async function authenticateRequest(req: NextRequest): Promise<RequestIden
     if (legacy.kind === 'lab') return { kind: 'lab', user: null };
     return {
       kind: 'customer',
-      user: { ...legacy.user, email_verified: false, auth_mode: 'LAB_ACCOUNT_SESSION' }
+      user: { ...legacy.user, email_verified: legacy.user.email_verified === true, auth_mode: 'LAB_ACCOUNT_SESSION' }
     };
   }
   assertRealDataRuntimeReady();

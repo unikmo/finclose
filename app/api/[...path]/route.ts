@@ -240,7 +240,7 @@ export async function POST(req: NextRequest, { params }: { params: { path?: stri
     if (p.join('/') === 'account/register') {
       if (isRealDataMode()) return registerManagedAccount(await req.json());
       const user = await registerLabAccount(await req.json());
-      return accountResponse(user);
+      return NextResponse.json({ authenticated: false, verification_required: true, user });
     }
     if (p.join('/') === 'account/login') {
       if (isRealDataMode()) return loginManagedAccount(await req.json());

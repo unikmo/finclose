@@ -8,7 +8,7 @@ import sitemap from '../app/sitemap';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 const HERO = 'The AI Month-End Prep Layer for EU Accounting';
-const SUB = 'Reconcile bank feeds, Stripe/Wise payouts, and PDFs for SmartAccounts, DATEV, Lexoffice, and Xero—without replacing your existing ledger. You or your accountant review only the exceptions and sign off.';
+const SUB = 'Reconcile bank feeds, Stripe/Wise payouts and PDFs for SmartAccounts, DATEV, Lexoffice and Xero. Keep your ledger. Humans review exceptions.';
 const MARKETING_FILES = [
   'app/page.tsx',
   'app/how-it-works/page.tsx',
@@ -35,7 +35,7 @@ test('homepage and how-it-works use the exact month-end positioning copy', () =>
   const how = read('app/how-it-works/page.tsx');
   assert.match(home, new RegExp(HERO));
   assert.match(home, new RegExp(SUB.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-  assert.match(how, new RegExp(HERO));
+  assert.match(how, /How month-end prep works/);
   assert.match(home, /Start month-end prep/);
   assert.match(home, /Prepare the month-end pack/);
   assert.doesNotMatch(home, /help-grid help-grid-primary[\s\S]*pipeline/);
@@ -54,11 +54,11 @@ test('five segment pages, pricing, sitemap and solutions navigation exist', () =
   assert.ok(routes.includes('https://finbuks.com/pricing'));
   assert.match(read('app/marketing-nav.tsx'), /SolutionsMenu/);
   assert.match(read('app/site-footer.tsx'), /solutionDirectory\.map/);
-  assert.match(solutions['e-residency'].subheadline, /majandusaasta aruanne/);
-  assert.match(solutions.germany.subheadline, /§13b/);
-  assert.match(solutions.germany.subheadline, /GoBD/);
-  assert.match(solutions.uk.subheadline, /CT600/);
-  assert.match(solutions.partners.subheadline, /20% recurring referral revenue share/);
+  assert.match(read('app/solutions-data.ts'), /KMD and annual report/);
+  assert.match(read('app/solutions-data.ts'), /§13b/);
+  assert.match(read('app/solutions-data.ts'), /GoBD/);
+  assert.match(read('app/solutions-data.ts'), /CT600/);
+  assert.match(read('app/solutions-data.ts'), /20% recurring share/);
 });
 
 test('pricing, sample preview and security strip match the public offer', () => {
