@@ -1,3 +1,4 @@
+import {configuredScanner} from './malware-scan';
 import {ready} from './host-store';
 
 export type FinbuksRuntimeMode = 'LAB' | 'PILOT' | 'PRODUCTION';
@@ -62,7 +63,7 @@ export function runtimeReadiness(): RuntimeReadiness {
   const productionApproved = productionReleaseGateApproved();
   const releaseApproved = releaseGateApproved(mode);
   const quarantineMode = uploadQuarantineMode();
-  const uploadScannerVerified = String(process.env.FINCLOSE_UPLOAD_SCANNER_VERIFIED || '').trim().toUpperCase() === 'YES';
+  const uploadScannerVerified = configuredScanner() !== null && String(process.env.FINCLOSE_UPLOAD_SCANNER_VERIFIED || '').trim().toUpperCase() === 'YES';
   const pilotQuarantineReady = quarantineMode === 'MANUAL_REVIEW' || (quarantineMode === 'SCANNER' && uploadScannerVerified);
   const productionQuarantineReady = quarantineMode === 'SCANNER' && uploadScannerVerified;
   const uploadQuarantineReady = mode === 'PRODUCTION' ? productionQuarantineReady : pilotQuarantineReady;
