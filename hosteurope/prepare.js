@@ -16,8 +16,8 @@ async function refresh(){
  el('packs').replaceChildren(...ids.map(x=>new Option(x,x)));
  el('account').hidden=true;document.querySelector('main').hidden=false;
 }
-on('account',async e=>{await post(e.submitter.value,Object.fromEntries(new FormData(e.target)));e.target.reset();await refresh()},'onsubmit');
-on('logout',async()=>{await post('logout');location.reload()});
+on('account',async e=>{await post('api/account/'+e.submitter.value,Object.fromEntries(new FormData(e.target)));e.target.reset();await refresh()},'onsubmit');
+on('logout',async()=>{await post('api/account/logout');location.reload()});
 on('file',async()=>{
  const file=el('file').files[0];el('csv').value='';
  if(!file||file.name!=='synthetic.csv'||file.size>16384||!['text/csv','application/vnd.ms-excel',''].includes(file.type))throw Error('Use only synthetic.csv up to 16 KB.');

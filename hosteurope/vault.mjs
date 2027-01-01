@@ -40,6 +40,7 @@ export function openVault(dir,key,clock=Date.now){
   const check=digest('vault','v1');
   if(!version)db.prepare('INSERT INTO meta VALUES(?)').run(check);
   if(db.prepare('SELECT check_key FROM meta').get()?.check_key!==check){db.close();fail()}
+  db.exec('CREATE TABLE IF NOT EXISTS profiles(id TEXT PRIMARY KEY REFERENCES users,body BLOB NOT NULL)');
   const seal=(aad,data)=>{
     const iv=randomBytes(12), cipher=createCipheriv('aes-256-gcm',key,iv);
     cipher.setAAD(Buffer.from(aad));
@@ -68,6 +69,11 @@ export function openVault(dir,key,clock=Date.now){
   }
   return {
     purge,scope,
+    identity(token){
+      const row=db.prepare('SELECT profiles.id,body FROM profiles JOIN tenants ON tenants.owner=profiles.id WHERE tenants.id=?').get(scope(token));
+      if(!row)fail();
+      return unseal({...row,tenant:row.id,kind:'profile',expires:0});
+    },
     async auth(action,email,password,peer){
       purge();limit('peer:'+peer,40);
       if(typeof email!=='string'||typeof password!=='string'||password.length<15||password.length>128)fail();
@@ -85,6 +91,8 @@ export function openVault(dir,key,clock=Date.now){
           db.exec('COMMIT');user={id};
         }catch(e){db.exec('ROLLBACK');throw e}
       }else if(action!=='login'||!user||!timingSafeEqual(hash,user.hash))fail();
+      const profile={user_id:user.id,email,name:'Synthetic owner',email_verified:false,auth_mode:'hosteurope-rehearsal'};
+      db.prepare('INSERT OR IGNORE INTO profiles VALUES(?,?)').run(user.id,seal(JSON.stringify([user.id,user.id,'profile',0]),profile));
       const token=randomBytes(32).toString('hex');
       db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest('session',token),user.id,clock()+hour);
       return token;
@@ -107,6 +115,7 @@ export function openVault(dir,key,clock=Date.now){
       if(db.prepare('PRAGMA integrity_check').get().integrity_check!=='ok'||db.prepare('PRAGMA foreign_key_check').all().length)fail();
       const objects=db.prepare('SELECT * FROM objects').all();
       objects.forEach(unseal);
+      for(const row of db.prepare('SELECT id,body FROM profiles').all())unseal({...row,tenant:row.id,kind:'profile',expires:0});
       return {objects:objects.length, users:db.prepare('SELECT count(*) n FROM users').get().n};
     },
     async backupTo(file){if(existsSync(file))fail();await backup(db,file)},

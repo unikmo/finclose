@@ -55,12 +55,16 @@ export function pilot(v,origin,feed){
   const send=(code,data,type='application/json')=>{res.writeHead(code,{'Content-Type':type+'; charset=utf-8'});res.end(type==='application/json'?JSON.stringify(data):data)};
   try{
    check(req.headers.host===new URL(origin).host,'origin');
+   const sid=(req.headers.cookie||'').match(/(?:^|; *)fb_pilot=([a-f0-9]{64})(?:;|$)/)?.[1]||'';
+   if(req.method==='GET'&&req.url==='/api/account/session'){
+    try{return send(200,{authenticated:true,user:v.identity(sid)})}catch{return send(200,{authenticated:false})}
+   }
    const path=req.url.split('?')[0];
    if(req.method==='GET'&&req.headers['next-router-prefetch']){res.writeHead(204);return res.end()}
    if(req.method==='GET'&&['/icon.png','/brand/finbuks-icon-approved.png'].includes(path))
     return send(200,readFileSync((path==='/icon.png'?'app':'public')+path),'image/png');
    if(req.method==='GET'&&path==='/statement'){
-    v.scope((req.headers.cookie||'').match(/(?:^|; *)fb_pilot=([a-f0-9]{64})(?:;|$)/)?.[1]||'');
+    v.scope(sid);
     const page=readFileSync('.next/server/app/prepare.html','utf8');
     check(!/firebase|googleapis\.com/i.test(page),'external dependency');
     res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'");
@@ -76,20 +80,22 @@ export function pilot(v,origin,feed){
    const chunks=[];let size=0;
    for await(const b of req){size+=b.length;check(size<=60000,'size');chunks.push(b)}
    const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));
-   const action=req.url.slice(1),token=(req.headers.cookie||'').match(/(?:^|; *)fb_pilot=([a-f0-9]{64})(?:;|$)/)?.[1]||'';
+   const action=req.url.slice(1).replace(/^api\/account\/(login|register|logout)$/,'$1'),token=sid;
    const cookie=(s,n)=>res.setHeader('Set-Cookie','fb_pilot='+s+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+n+(origin.startsWith('https:')?'; Secure':''));
    if(['register','login'].includes(action)){
     const session=await v.auth(action,input.email,input.password,req.socket.remoteAddress);
-    cookie(session,3600);return send(200,{ok:true});
+    cookie(session,3600);return send(200,{ok:true,authenticated:true,user:v.identity(session)});
    }
    v.scope(token);
    if(action==='api/review-pack'){
     check(input.company_name==='SYNTHETIC'&&!input.company_id&&typeof input.csv_text==='string'&&input.csv_text.length<16384,'fixture');
     const csv=input.csv_text.trimEnd()+'\n';
     check(fixture.test(csv),'fixture');
+    const candidates=v.list(token,'pack').map(id=>({id,pack:v.get(token,'pack',id)})).filter(x=>x.pack.csv===csv);
+    const related=candidates.length===1?candidates[0]:undefined;
     const data=prepareStatementReview({company_name:'SYNTHETIC',csv_text:csv,period_start:input.period_start,
-     period_end:input.period_end,date_order:input.date_order,jurisdiction:input.jurisdiction,vat_registered:input.vat_registered});
-    return send(200,{...data,archive_id:v.put(token,'statement',{csv,data})});
+     period_end:input.period_end,date_order:input.date_order,jurisdiction:input.jurisdiction,vat_registered:input.vat_registered},Date.now(),{ledger_lines:related?.pack.ledger??[]});
+    return send(200,{...data,archive_id:v.put(token,'statement',{csv,data,ledger_source:related?.id||null,actor:v.identity(token).user_id,created:Date.now()})});
    }
    if(action==='api/statement-history')return send(200,v.list(token,'statement'));
    if(action==='api/scan-fixture'){
