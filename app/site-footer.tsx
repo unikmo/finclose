@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import FinbuksWordmark from './finbuks-wordmark';
 import { solutionDirectory } from './solutions-data';
 
 export default function SiteFooter() {
@@ -7,7 +8,7 @@ export default function SiteFooter() {
       <div className="site-footer-inner">
         <div className="site-footer-brand">
           <Link href="/" aria-label="Finbuks home">
-            <img src="/brand/finbuks-logo-approved-on-dark.png" alt="Finbuks" className="site-footer-wordmark" />
+            <FinbuksWordmark className="site-footer-wordmark" />
           </Link>
         </div>
 
@@ -16,7 +17,6 @@ export default function SiteFooter() {
             <strong>Product</strong>
             <Link href="/how-it-works">How it works</Link>
             <Link href="/pricing">Pricing</Link>
-            <Link href="/#payroll-payout-reconciliation">Payroll Payout Reconciliation</Link>
             <Link href="/faq">FAQ</Link>
           </div>
           <div>

@@ -35,7 +35,6 @@ export default function HowItWorks() {
           <ol className="pr-list">
             {steps.map(([title, text]) => <li key={title}><strong>{title}.</strong> {text}</li>)}
           </ol>
-          <p className="pr-note">Payroll support is limited to Payroll Payout Reconciliation: matching external payroll summary exports against bank salary and tax transfers, with zero automated payroll calculation.</p>
         </section>
         <ReconciliationPreview />
         <SecurityStrip />

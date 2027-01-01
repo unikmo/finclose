@@ -8,7 +8,27 @@ import sitemap from '../app/sitemap';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 const HERO = 'The AI Month-End Prep Layer for EU Accounting';
-const SUB = 'Turn messy bank feeds, Wise/Revolut/Stripe payouts, and scattered PDFs into VAT-reconciled, audit-ready exports for SmartAccounts, DATEV, Lexoffice, and Xero—without replacing your existing ledger. Finbuks prepares the close; you or your accountant review only the exceptions and sign off.';
+const SUB = 'Reconcile bank feeds, Stripe/Wise payouts, and PDFs for SmartAccounts, DATEV, Lexoffice, and Xero—without replacing your existing ledger. You or your accountant review only the exceptions and sign off.';
+const MARKETING_FILES = [
+  'app/page.tsx',
+  'app/how-it-works/page.tsx',
+  'app/pricing/page.tsx',
+  'app/e-residency/page.tsx',
+  'app/germany/page.tsx',
+  'app/uk/page.tsx',
+  'app/cross-border/page.tsx',
+  'app/partners/page.tsx',
+  'app/faq/page.tsx',
+  'app/site-footer.tsx',
+  'app/marketing-nav.tsx',
+  'app/solutions-menu.tsx',
+  'app/solutions-data.ts',
+  'app/solution-landing.tsx',
+  'app/security-strip.tsx',
+  'app/reconciliation-preview.tsx',
+  'app/sitemap.ts',
+  'app/finbuks-wordmark.tsx'
+];
 
 test('homepage and how-it-works use the exact month-end positioning copy', () => {
   const home = read('app/page.tsx');
@@ -16,8 +36,9 @@ test('homepage and how-it-works use the exact month-end positioning copy', () =>
   assert.match(home, new RegExp(HERO));
   assert.match(home, new RegExp(SUB.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   assert.match(how, new RegExp(HERO));
-  assert.match(how, /Payroll Payout Reconciliation/);
-  assert.doesNotMatch(home, /Payroll\s*\(Coming Soon\)|href="\/start\/payroll"|disabled.*Payroll/i);
+  assert.match(home, /Start month-end prep/);
+  assert.match(home, /Prepare the month-end pack/);
+  assert.doesNotMatch(home, /help-grid help-grid-primary[\s\S]*pipeline/);
   assert.match(home, /<SecurityStrip/);
   assert.match(how, /<ReconciliationPreview/);
 });
@@ -42,7 +63,7 @@ test('five segment pages, pricing, sitemap and solutions navigation exist', () =
 
 test('pricing, sample preview and security strip match the public offer', () => {
   const pricing = read('app/pricing/page.tsx');
-  for (const value of ['€39', '€349/yr', '€89', '€799/yr', '€199', '€15 per extra entity', '250 tx/mo', '1,500 tx/mo', 'Payroll Payout Reconciliation', '20% partner revenue share', 'free 1-month preview']) {
+  for (const value of ['€39', '€349/yr', '€89', '€799/yr', '€199', '€15 per extra entity', '250 tx/mo', '1,500 tx/mo', '20% partner revenue share', 'free 1-month preview']) {
     assert.ok(pricing.includes(value), value);
   }
   const preview = read('app/reconciliation-preview.tsx');
@@ -79,4 +100,18 @@ test('canonical host middleware redirects www to apex in one hop', () => {
   assert.match(middleware, /www\.\$\{APEX_HOST\}/);
   assert.match(middleware, /308/);
   assert.match(read('app/robots.ts'), /sitemap/);
+});
+
+test('public marketing sources use the text wordmark and contain no payroll copy', () => {
+  assert.match(read('app/finbuks-wordmark.tsx'), /Finbuks/);
+  assert.match(read('app/marketing-nav.tsx'), /FinbuksWordmark/);
+  assert.match(read('app/site-footer.tsx'), /FinbuksWordmark/);
+  assert.match(read('app/globals.css'), /line-height:1\.2/);
+  assert.match(read('app/globals.css'), /overflow:visible/);
+  assert.match(read('app/fonts.ts'), /Source_Serif_4/);
+  assert.match(read('app/fonts.ts'), /Source_Sans_3/);
+  assert.match(read('app/layout.tsx'), /sourceSerif/);
+  for (const file of MARKETING_FILES) {
+    assert.doesNotMatch(read(file), /payroll/i, file);
+  }
 });

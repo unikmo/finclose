@@ -7,6 +7,7 @@ import './payroll-v028-polish.css';
 import './firm-portfolio.css';
 import './prepare.css';
 import SiteFooter from './site-footer';
+import { sourceSans, sourceSerif } from './fonts';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://finbuks.com'),
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
     default: 'Finbuks — AI Month-End Prep Layer for EU Accounting',
     template: '%s | Finbuks'
   },
-  description: 'The AI Month-End Prep Layer for EU Accounting. Finbuks prepares the close; you or your accountant review only the exceptions and sign off.',
+  description: 'The AI Month-End Prep Layer for EU Accounting. You or your accountant review only the exceptions and sign off.',
   icons: {
     icon: [{ url: '/icon.png', type: 'image/png' }],
     shortcut: '/icon.png',
@@ -31,5 +32,12 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}<SiteFooter /></body></html>;
+  return (
+    <html lang="en" className={`${sourceSerif.variable} ${sourceSans.variable}`}>
+      <body className={sourceSans.className}>
+        {children}
+        <SiteFooter />
+      </body>
+    </html>
+  );
 }

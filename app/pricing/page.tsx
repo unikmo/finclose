@@ -27,7 +27,7 @@ const plans = [
     monthly: '€89',
     annual: '€799/yr',
     capacity: 'Up to 1,500 tx/mo',
-    features: ['Everything in Starter', 'Payroll Payout Reconciliation', 'Higher monthly transaction volume'],
+    features: ['Everything in Starter', 'Higher monthly transaction volume', 'Multi-currency payout matching'],
     href: '/start/balance-books',
     cta: 'Start Growth preview →'
   },
