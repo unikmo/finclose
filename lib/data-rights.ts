@@ -5,7 +5,7 @@ import { readPackInput } from './pack-lifecycle';
 import type { ConnectionStore } from './connectors';
 
 // Data-subject style rights for one company: export everything held, erase
-// everything held, and purge what has passed retention. The Firestore TTL
+// everything held, and purge what has passed retention. The LocalStore TTL
 // policies delete expired documents on their own; purgeExpired also removes the
 // stored file bytes, which a TTL policy cannot reach.
 
@@ -78,7 +78,7 @@ export async function purgeExpired(packs: PackStore, docs: DocumentStore, compan
 }
 
 // Scheduled purge across every company: removes what has passed retention, including the stored file
-// bytes that a Firestore TTL policy cannot reach. Bounded per run; `more` says another run is needed.
+// bytes that a LocalStore TTL policy cannot reach. Bounded per run; `more` says another run is needed.
 // One failing record never stops the rest; failures are counted so the run does not look cleaner than it was.
 export async function purgeAllExpired(packs: PackStore, docs: DocumentStore, now = Date.now(), limit = 200) {
   const out = { packs: 0, documents: 0, failed: 0, more: false };

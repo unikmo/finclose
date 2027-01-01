@@ -17,7 +17,7 @@ import { normaliseJurisdiction } from './jurisdictions';
 // PREPARED_NOT_APPROVED with NO_EXTERNAL_POSTING.
 
 const MAX_EVENTS = 500;
-const MAX_STORED_INPUT_BYTES = 700_000; // compressed; keeps the Firestore document under 1 MB
+const MAX_STORED_INPUT_BYTES = 700_000; // compressed; keeps the LocalStore document under 1 MB
 const VAT_VALUES: VatTreatment[] = ['NO_VAT', 'INPUT_VAT_DOMESTIC', 'OUTPUT_VAT_DOMESTIC', 'REVERSE_CHARGE_FOREIGN_SERVICE', 'OUT_OF_SCOPE', 'NEEDS_INVOICE_REVIEW', 'NOT_VAT_REGISTERED'];
 
 export type Actor = { user_id: string };

@@ -117,10 +117,10 @@ export const CLOSE_GOVERNANCE_CAPABILITIES = {
     'A close cannot be locked if its evidence snapshot changed after approval.',
     'A locked period blocks overlapping new payroll/bookkeeping/finance-cycle work until explicitly reopened.',
     'Reopening never deletes the original lock or approval history.',
-    'In PILOT/PRODUCTION, Cloud Firestore is the authoritative Finbuks close-evidence and period-lock boundary; external provider locks remain separate.',
+    'In PILOT/PRODUCTION, Host Europe SQLite is the authoritative Finbuks close-evidence and period-lock boundary; external provider locks remain separate.',
     'Manual-upload evidence proves artifact presence and declared coverage inside Finbuks, not independent third-party connector completeness.'
   ],
-  execution_boundary: 'LAB_OR_CONTROLLED_REAL_DATA_WITH_FIRESTORE'
+  execution_boundary: 'LAB_OR_CONTROLLED_REAL_DATA_WITH_HOST_SQLITE'
 } as const;
 
 function httpError(message: string, status: number) {
@@ -872,7 +872,7 @@ export async function lockMonthlyClose(deploymentId: string, closeId: string, ac
       actor_user_id: String(actor.user_id),
       payload: snapshot
     });
-    if (!authoritativeLockId) throw httpError('authoritative Firestore period lock was not created', 503);
+    if (!authoritativeLockId) throw httpError('authoritative LocalStore period lock was not created', 503);
     lockId = String(authoritativeLockId);
   }
   const now = Date.now();

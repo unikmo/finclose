@@ -20,7 +20,7 @@ const fs = getFirestore(app);
 
 const { authoriseIdentity } = await import('../../lib/pack-route-support.ts');
 const { checkSharedRateLimit } = await import('../../lib/rate-limit-shared.ts');
-const { FirestorePackStore } = await import('../../lib/pack-store-firestore.ts');
+const { HostPackStore } = await import('../../lib/pack-store-host.ts');
 const { createPack, getPack } = await import('../../lib/pack-lifecycle.ts');
 
 const user = (id: string) => ({ kind: 'customer' as const, user: { user_id: id, email: `${id}@x.test`, name: id, email_verified: true } as never });
@@ -80,7 +80,7 @@ test('the operator switch is required', async () => {
 
 test('an authorised caller can save a pack; it is invisible through another company id', async () => {
   const caller = await authoriseIdentity(user('accountant'), 'co1', 'ACCOUNTANT', 60, noLimit);
-  const store = new FirestorePackStore(fs);
+  const store = new HostPackStore(fs);
   const request = { company_name: 'A OÜ', jurisdiction: 'EE', period_start: '2026-03-01', period_end: '2026-03-31', csv_text: 'date,amount,counterparty,description\n2026-03-05,-5.00,LHV,Monthly fee' };
   const created = await createPack(store, { company_id: caller.company_id, organization_id: caller.organization_id, actor: { user_id: caller.user_id }, request });
   assert.equal(created.record.organization_id, 'orgA');

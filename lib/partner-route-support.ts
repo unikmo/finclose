@@ -13,8 +13,8 @@ const globalForPartner = globalThis as unknown as { __finClosePartnerStore?: Par
 
 export async function partnerStore(): Promise<PartnerStore> {
   if (isRealDataMode() || process.env.FINBUKS_PRIVATE_ROOT) {
-    const { FirestorePartnerStore } = await import('./partner-store-firestore');
-    return new FirestorePartnerStore();
+    const { HostPartnerStore } = await import('./partner-store-host');
+    return new HostPartnerStore();
   }
   if (!globalForPartner.__finClosePartnerStore) globalForPartner.__finClosePartnerStore = new InMemoryPartnerStore();
   return globalForPartner.__finClosePartnerStore;

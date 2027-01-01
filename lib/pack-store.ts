@@ -2,8 +2,8 @@ import type { LearnedRule, VatTreatment } from './categorisation-engine';
 import type { AccountOverrides } from './account-map-custom';
 
 // Storage for saved review packs. The lifecycle logic only talks to this
-// interface, so it is tested against the in-memory store and runs on Firestore
-// in PILOT/PRODUCTION. Firestore documents are capped at 1 MB, so a pack is not
+// interface, so it is tested against the in-memory store and runs on LocalStore
+// in PILOT/PRODUCTION. LocalStore documents are capped at 1 MB, so a pack is not
 // stored: only the (compressed) uploaded statement and the human decisions are.
 // The pack is rebuilt from them, which is deterministic.
 

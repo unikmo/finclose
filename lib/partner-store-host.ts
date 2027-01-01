@@ -1,20 +1,20 @@
-import type { DocumentStore as Firestore } from './host-store';
+import type { DocumentStore as LocalStore } from './host-store';
 import type { CustomDeadline, FirmBranding, FirmInvitation, FirmPlan, FirmSettings, PartnerStore } from './partner-layer';
 
-// Firestore store for the partner layer. Collections (all server-only; firestore.rules denies clients):
+// LocalStore store for the partner layer. Collections (all server-only; localStore.rules denies clients):
 //   finclose_prod_firm_invitations/{invitation_id}   queried by firm_id and by token_hash
 //   finclose_prod_firm_config/{firm_id}__plan | __branding | __settings
 //   finclose_prod_firm_deadlines/{firm_id}__{deadline_id}   queried by firm_id
-// Queries need single-field indexes only, which Firestore creates on its own.
+// Queries need single-field indexes only, which LocalStore creates on its own.
 const INVITATIONS = 'finclose_prod_firm_invitations';
 const CONFIG = 'finclose_prod_firm_config';
 const DEADLINES = 'finclose_prod_firm_deadlines';
 const safe = (s: string) => s.replace(/[^A-Za-z0-9_-]/g, '_');
 
-export class FirestorePartnerStore implements PartnerStore {
-  private readonly injectedDb?: Firestore;
-  constructor(db?: Firestore) { this.injectedDb = db; }
-  private async db(): Promise<Firestore> {
+export class HostPartnerStore implements PartnerStore {
+  private readonly injectedDb?: LocalStore;
+  constructor(db?: LocalStore) { this.injectedDb = db; }
+  private async db(): Promise<LocalStore> {
     if (this.injectedDb) return this.injectedDb;
     const {documents}=await import('./host-store');
     return documents();

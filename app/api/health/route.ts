@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const reachable = { database: false, storage: false, firestore: false };
+  const reachable = { database: false, storage: false, localStore: false };
   const errors: string[] = [];
   if (readiness.real_data_mode && !readiness.real_data_allowed_by_config) {
     errors.push(`runtime: ${readiness.blockers.join(', ') || 'real-data release gate is not ready'}`);
@@ -42,9 +42,9 @@ export async function GET(req: NextRequest) {
     await storageBucket().getMetadata();
     reachable.storage = true;
   } catch (e) { errors.push(`storage: ${(e as Error).message}`); }
-  const firestore = await ledgerHealth();
-  reachable.firestore = firestore.ready;
-  if (readiness.real_data_mode && !firestore.ready) errors.push(`firestore-ledger: ${firestore.error || 'ledger not ready'}`);
+  const localStore = await ledgerHealth();
+  reachable.localStore = localStore.ready;
+  if (readiness.real_data_mode && !localStore.ready) errors.push(`localStore-ledger: ${localStore.error || 'ledger not ready'}`);
 
   const releaseEvidence = await getPilotReleaseEvidenceStatus();
   if (readiness.real_data_mode && !releaseEvidence.ready) {
@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
 
   const certification = await getLatestPilotCertification().catch(() => null);
   const engineOk = payroll.ok && bookkeeping.ok && financeCycle.ok && closeGovernance.ok;
-  const infrastructureOk = reachable.database && reachable.storage && (!readiness.real_data_mode || firestore.ready);
+  const infrastructureOk = reachable.database && reachable.storage && (!readiness.real_data_mode || localStore.ready);
   const releaseOk = !readiness.real_data_mode || (readiness.real_data_allowed_by_config && releaseEvidence.ready);
 
   return NextResponse.json({
@@ -74,7 +74,7 @@ export async function GET(req: NextRequest) {
     runtime: readiness,
     configured,
     reachable,
-    firestore,
+    localStore,
     real_data_release_evidence: releaseEvidence,
     pilot_certification: certification ? {
       certification_version: certification.certification_version,

@@ -1,8 +1,8 @@
-import type { DocumentStore as Firestore } from './host-store';
+import type { DocumentStore as LocalStore } from './host-store';
 import type { DocumentRecord, DocumentStore } from './document-store';
 
-// Firestore metadata + Cloud Storage bytes. Both can be injected (the emulator
-// tests do); otherwise the app's Firebase is loaded on first use.
+// Encrypted metadata and private file bytes. Both can be injected (the emulator
+// tests do); otherwise the app's local store is loaded on first use.
 // Queries need composite indexes: finclose_prod_documents (company_id ASC, uploaded_at DESC).
 
 const DOCS = 'finclose_prod_documents';
@@ -19,13 +19,13 @@ export type BucketLike = {
 };
 
 export class HostDocumentStore implements DocumentStore {
-  private readonly injectedDb?: Firestore;
+  private readonly injectedDb?: LocalStore;
   private readonly injectedBucket?: BucketLike;
-  constructor(db?: Firestore, bucket?: BucketLike) {
+  constructor(db?: LocalStore, bucket?: BucketLike) {
     this.injectedDb = db;
     this.injectedBucket = bucket;
   }
-  private async db(): Promise<Firestore> {
+  private async db(): Promise<LocalStore> {
     if (this.injectedDb) return this.injectedDb;
     const {documents}=await import('./host-store');
     return documents();

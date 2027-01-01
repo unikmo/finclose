@@ -103,7 +103,7 @@ export type PortfolioRow = {
 // return that company's latest close record (or null if none exists
 // yet -> NOT_STARTED). Kept as an injected function rather than a hard
 // import inside combineFirmPortfolio so the pure assembly logic stays
-// testable without touching Firebase -- resolveCompanyCloseStatusLive
+// testable without opening the database -- resolveCompanyCloseStatusLive
 // below is the real implementation a caller supplies in production.
 export type CompanyCloseStatusResolver = (companyId: string, serviceScope: unknown) => Promise<{ exceptions?: string[]; control_status?: string; close_status?: string } | null>;
 

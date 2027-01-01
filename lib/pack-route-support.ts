@@ -30,8 +30,8 @@ const globalForStore = globalThis as unknown as { __finclosePackStore?: PackStor
 
 export async function packStore(): Promise<PackStore> {
   if (isRealDataMode() || process.env.FINBUKS_PRIVATE_ROOT) {
-    const { FirestorePackStore } = await import('./pack-store-firestore');
-    return new FirestorePackStore();
+    const { HostPackStore } = await import('./pack-store-host');
+    return new HostPackStore();
   }
   if (!globalForStore.__finclosePackStore) globalForStore.__finclosePackStore = new InMemoryPackStore();
   return globalForStore.__finclosePackStore;
@@ -52,8 +52,8 @@ const globalForConnections = globalThis as unknown as { __finCloseConnections?: 
 
 export async function connectionStore(): Promise<ConnectionStore> {
   if (isRealDataMode() || process.env.FINBUKS_PRIVATE_ROOT) {
-    const { FirestoreConnectionStore } = await import('./connection-store-firestore');
-    return new FirestoreConnectionStore();
+    const { HostConnectionStore } = await import('./connection-store-host');
+    return new HostConnectionStore();
   }
   if (!globalForConnections.__finCloseConnections) globalForConnections.__finCloseConnections = new InMemoryConnectionStore();
   return globalForConnections.__finCloseConnections;
@@ -66,7 +66,7 @@ export async function authorisePackCall(req: NextRequest, companyIdInput: unknow
 }
 
 // Everything after sign-in. Split out so tests can supply an identity and a limiter.
-// Real-data mode uses the Firestore-backed limit shared by all instances; LAB uses process memory.
+// Real-data mode uses the LocalStore-backed limit shared by all instances; LAB uses process memory.
 export async function authoriseIdentity(auth: Identity, companyIdInput: unknown, minimum: OrganizationRole, limit = 60, limiter?: Limiter): Promise<PackCaller> {
   const companyId = String(companyIdInput || '').trim();
   if (isRealDataMode()) {

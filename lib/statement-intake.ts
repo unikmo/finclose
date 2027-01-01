@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 
 // Bank-statement CSV intake: turns an exported statement into normalised,
 // signed transactions the preparation engines can work with. Pure functions,
-// no I/O and no Firebase, so the whole module is unit-testable. Money is held
+// no I/O and no database, so the whole module is unit-testable. Money is held
 // in integer cents throughout; floats are never used for amounts.
 
 export type NormalisedBankTransaction = {

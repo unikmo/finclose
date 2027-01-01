@@ -95,14 +95,14 @@ async function tenancyGate(runId: string) {
   }
 }
 
-async function firestoreConcurrencyGate(runId: string) {
-  const firestore = documents();
-  const idemRef = firestore.collection('finclose_cert_idempotency').doc(runId);
-  const lockRef = firestore.collection('finclose_cert_lock_state').doc(runId);
+async function localStoreConcurrencyGate(runId: string) {
+  const localStore = documents();
+  const idemRef = localStore.collection('finclose_cert_idempotency').doc(runId);
+  const lockRef = localStore.collection('finclose_cert_lock_state').doc(runId);
   const marker = crypto.randomUUID();
   const hash = crypto.createHash('sha256').update(marker).digest('hex');
   try {
-    const attempts = Array.from({ length: 6 }, async () => firestore.runTransaction(async transaction => {
+    const attempts = Array.from({ length: 6 }, async () => localStore.runTransaction(async transaction => {
       const existing = await transaction.get(idemRef);
       if (existing.exists) {
         if (String(existing.data()?.payload_hash || '') !== hash) throw new Error('idempotency conflict');
@@ -116,7 +116,7 @@ async function firestoreConcurrencyGate(runId: string) {
 
     const rangesOverlap = (aStart: string, aEnd: string, bStart: string, bEnd: string) => aStart <= bEnd && bStart <= aEnd;
     async function lock(closeId: string, start: string, end: string) {
-      return firestore.runTransaction(async transaction => {
+      return localStore.runTransaction(async transaction => {
         const state = await transaction.get(lockRef);
         const locks = Array.isArray(state.data()?.active_locks) ? state.data()!.active_locks as Record<string, any>[] : [];
         const overlap = locks.find(item => String(item.status || 'LOCKED') === 'LOCKED' && rangesOverlap(start, end, String(item.period_start || ''), String(item.period_end || '')));
@@ -134,9 +134,9 @@ async function firestoreConcurrencyGate(runId: string) {
     const rejected = concurrent.filter(x => x.status === 'rejected').length;
     if (success !== 1 || rejected !== 1) throw new Error(`overlapping lock race expected 1 success/1 rejection, got ${success}/${rejected}`);
 
-    return gate('firestore_idempotency_and_lock_concurrency', 'Firestore idempotency and period-lock concurrency', 'PASS', 'Live Firestore transactions produced one deterministic create under concurrent retries and allowed only one of two overlapping close locks.', true, { idempotency_parallel_attempts: 6, overlapping_locks_successful: 1, overlapping_locks_rejected: 1 });
+    return gate('localStore_idempotency_and_lock_concurrency', 'LocalStore idempotency and period-lock concurrency', 'PASS', 'Live LocalStore transactions produced one deterministic create under concurrent retries and allowed only one of two overlapping close locks.', true, { idempotency_parallel_attempts: 6, overlapping_locks_successful: 1, overlapping_locks_rejected: 1 });
   } catch (error) {
-    return gate('firestore_idempotency_and_lock_concurrency', 'Firestore idempotency and period-lock concurrency', 'FAIL', (error as Error).message);
+    return gate('localStore_idempotency_and_lock_concurrency', 'LocalStore idempotency and period-lock concurrency', 'FAIL', (error as Error).message);
   } finally {
     await Promise.allSettled([idemRef.delete(), lockRef.delete()]);
   }
@@ -186,7 +186,7 @@ function manualGates() {
   const legal = legalIdentityCheck();
   return [
     gate('legal_operator_identity', 'Legal provider/controller identity configured', legal.ok ? 'PASS' : 'BLOCKED', legal.ok ? 'Required provider/controller identity fields are configured.' : 'Missing legal configuration: ' + legal.missing.join(', '), true, { operator_type: legal.operator_type, missing_fields: legal.missing, register_details_configured: legal.has_register_details, vat_id_configured: legal.has_vat_id, privacy_contact_configured: legal.has_privacy_contact }),
-    gate('backup_pitr_policy', 'Firebase backup / PITR policy approved', yes('FINCLOSE_BACKUP_PITR_VERIFIED') ? 'PASS' : 'BLOCKED', yes('FINCLOSE_BACKUP_PITR_VERIFIED') ? 'FINCLOSE_BACKUP_PITR_VERIFIED=YES' : 'Manual Firebase backup/PITR policy evidence is still required.'),
+    gate('backup_pitr_policy', 'Host Europe backup / PITR policy approved', yes('FINCLOSE_BACKUP_PITR_VERIFIED') ? 'PASS' : 'BLOCKED', yes('FINCLOSE_BACKUP_PITR_VERIFIED') ? 'FINCLOSE_BACKUP_PITR_VERIFIED=YES' : 'Manual Host Europe backup/PITR policy evidence is still required.'),
     gate('independent_security_review', 'Independent security review approved', yes('FINCLOSE_SECURITY_REVIEW_APPROVED') ? 'PASS' : 'BLOCKED', yes('FINCLOSE_SECURITY_REVIEW_APPROVED') ? 'FINCLOSE_SECURITY_REVIEW_APPROVED=YES' : 'Independent security review has not been explicitly approved.'),
     gate('accounting_control_qa', 'Accounting-control QA approved', yes('FINCLOSE_ACCOUNTING_QA_APPROVED') ? 'PASS' : 'BLOCKED', yes('FINCLOSE_ACCOUNTING_QA_APPROVED') ? 'FINCLOSE_ACCOUNTING_QA_APPROVED=YES' : 'Accounting-control QA has not been explicitly approved.'),
     gate('controlled_upload_procedure', 'Controlled pilot upload-review procedure approved', yes('FINCLOSE_MANUAL_UPLOAD_PROCEDURE_APPROVED') ? 'PASS' : 'BLOCKED', yes('FINCLOSE_MANUAL_UPLOAD_PROCEDURE_APPROVED') ? 'FINCLOSE_MANUAL_UPLOAD_PROCEDURE_APPROVED=YES' : 'A documented trusted-source manual review procedure is required before MANUAL_REVIEW can be used.'),
@@ -204,13 +204,13 @@ export async function runPilotCertification(): Promise<PilotCertificationReport>
   gates.push(gate('pilot_release_latch_not_preapproved', 'Pilot release latch is not pre-approved', String(process.env.FINCLOSE_PILOT_RELEASE_GATE || '').trim().toUpperCase() !== 'APPROVED' ? 'PASS' : 'FAIL', 'The pilot latch must remain blocked until this certification and manual release checks pass.'));
 
   const ledger = await ledgerHealth();
-  gates.push(gate('firestore_ledger_health', 'Authoritative Firestore ledger health', ledger.ready ? 'PASS' : 'FAIL', ledger.ready ? 'Firestore ledger schema is reachable and ready.' : `Firestore ledger is not ready: ${String((ledger as any).error || 'unknown')}`, true, ledger as unknown as Record<string, unknown>));
+  gates.push(gate('localStore_ledger_health', 'Authoritative LocalStore ledger health', ledger.ready ? 'PASS' : 'FAIL', ledger.ready ? 'LocalStore ledger schema is reachable and ready.' : `LocalStore ledger is not ready: ${String((ledger as any).error || 'unknown')}`, true, ledger as unknown as Record<string, unknown>));
 
   gates.push(await infrastructureGate(runId));
   gates.push(await publicRulesGate(runId));
   gates.push(await authGate(runId));
   gates.push(await tenancyGate(runId));
-  gates.push(await firestoreConcurrencyGate(runId));
+  gates.push(await localStoreConcurrencyGate(runId));
   gates.push(await uploadReviewConcurrencyGate(runId));
   gates.push(engineGate());
   gates.push(...manualGates());
@@ -222,7 +222,7 @@ export async function runPilotCertification(): Promise<PilotCertificationReport>
   const gateCounts = gates.reduce((acc, item) => { acc[item.status] += 1; return acc; }, { PASS: 0, FAIL: 0, BLOCKED: 0, WARN: 0 } as Record<CertificationGateStatus, number>);
   const blockers = mandatoryFailures.map(g => `${g.id}: ${g.evidence}`);
   // Canonical (recursively key-sorted) serialization so the digest survives a
-  // Firebase RTDB write/read round-trip, which does not preserve key order.
+  // Legacy snapshot write/read round-trip, which does not preserve key order.
   const evidenceHash = crypto.createHash('sha256').update(canonicalJSONStringify({
     certification_version: PILOT_CERTIFICATION_VERSION,
     release_version: FINCLOSE_RELEASE_VERSION,

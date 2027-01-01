@@ -25,7 +25,7 @@ function releaseCompletionGates(): CertificationGate[] {
     ),
     gate(
       'auth_email_human_delivery',
-      'Human Firebase Auth email delivery verified',
+      'Human Host Europe account email delivery verified',
       yes('FINCLOSE_AUTH_EMAIL_DELIVERY_VERIFIED') ? 'PASS' : 'BLOCKED',
       yes('FINCLOSE_AUTH_EMAIL_DELIVERY_VERIFIED')
         ? 'FINCLOSE_AUTH_EMAIL_DELIVERY_VERIFIED=YES'

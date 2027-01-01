@@ -5,8 +5,8 @@ const globalForActivations = globalThis as unknown as { __finCloseActivations?: 
 
 export async function activationStore(): Promise<ActivationStore> {
   if (isRealDataMode()) {
-    const { FirestoreActivationStore } = await import('./activation');
-    return new FirestoreActivationStore();
+    const { HostActivationStore } = await import('./activation');
+    return new HostActivationStore();
   }
   if (!globalForActivations.__finCloseActivations) globalForActivations.__finCloseActivations = new InMemoryActivationStore();
   return globalForActivations.__finCloseActivations;

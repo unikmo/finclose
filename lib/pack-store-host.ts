@@ -1,10 +1,10 @@
-import type { DocumentStore as Firestore } from './host-store';
+import type { DocumentStore as LocalStore } from './host-store';
 import type { LearnedRule } from './categorisation-engine';
 import type { AccountOverrides } from './account-map-custom';
 import type { PackRecord, PackStore } from './pack-store';
 
-// Firestore implementation of PackStore (PILOT/PRODUCTION). Kept apart from
-// pack-store.ts so the interface and in-memory store load without Firebase.
+// LocalStore implementation of PackStore (PILOT/PRODUCTION). Kept apart from
+// pack-store.ts so the interface and in-memory store load without a live store.
 // Queries need a composite index: finclose_prod_review_packs (company_id ASC, created_at DESC).
 
 function conflict() {
@@ -27,11 +27,11 @@ function strip<T>(data: Record<string,any>): T {
   return rest as T;
 }
 
-export class FirestorePackStore implements PackStore {
-  // A Firestore can be injected (the emulator tests do); otherwise the app's Firebase is loaded on first use.
-  private readonly injected?: Firestore;
-  constructor(injected?: Firestore) { this.injected = injected; }
-  private async db(): Promise<Firestore> {
+export class HostPackStore implements PackStore {
+  // A LocalStore can be injected (the emulator tests do); otherwise the app's local store is loaded on first use.
+  private readonly injected?: LocalStore;
+  constructor(injected?: LocalStore) { this.injected = injected; }
+  private async db(): Promise<LocalStore> {
     if (this.injected) return this.injected;
     const {documents}=await import('./host-store');
     return documents();

@@ -68,7 +68,7 @@ export async function GET(req: NextRequest, { params }: { params: { path?: strin
       const configured = (await import('../../../lib/host-store')).ready();
       const deep = req.nextUrl.searchParams.get('deep') === '1';
       if (!deep || !configured) return NextResponse.json({ version: '0.34.0', hosting: 'host-europe', database: 'sqlite', storage: 'private-sqlite', runtime: readiness, configured });
-      const reachable = { database: false, storage: false, firestore: false };
+      const reachable = { database: false, storage: false, localStore: false };
       const errors: string[] = [];
       if (readiness.real_data_mode && !readiness.real_data_allowed_by_config) {
         errors.push(`runtime: ${readiness.blockers.join(', ') || 'real-data release gate is not ready'}`);
@@ -81,9 +81,9 @@ export async function GET(req: NextRequest, { params }: { params: { path?: strin
         await storageBucket().getMetadata();
         reachable.storage = true;
       } catch (e) { errors.push(`storage: ${(e as Error).message}`); }
-      const firestore = await ledgerHealth();
-      reachable.firestore = firestore.ready;
-      if (readiness.real_data_mode && !firestore.ready) errors.push(`firestore-ledger: ${firestore.error || 'ledger not ready'}`);
+      const localStore = await ledgerHealth();
+      reachable.localStore = localStore.ready;
+      if (readiness.real_data_mode && !localStore.ready) errors.push(`localStore-ledger: ${localStore.error || 'ledger not ready'}`);
       const payroll = payrollEngineSelfTest();
       const bookkeeping = bookkeepingEngineSelfTest();
       const financeCycle = financeCycleSelfTest();
@@ -93,7 +93,7 @@ export async function GET(req: NextRequest, { params }: { params: { path?: strin
       if (!financeCycle.ok) errors.push('finance-cycle: deterministic regression check failed');
       if (!closeGovernance.ok) errors.push('close-governance: deterministic regression check failed');
       const engineOk = payroll.ok && bookkeeping.ok && financeCycle.ok && closeGovernance.ok;
-      const infrastructureOk = reachable.database && reachable.storage && (!readiness.real_data_mode || firestore.ready);
+      const infrastructureOk = reachable.database && reachable.storage && (!readiness.real_data_mode || localStore.ready);
       const releaseOk = !readiness.real_data_mode || readiness.real_data_allowed_by_config;
       return NextResponse.json({
         version: '0.34.0',
@@ -104,7 +104,7 @@ export async function GET(req: NextRequest, { params }: { params: { path?: strin
         runtime: readiness,
         configured,
         reachable,
-        firestore,
+        localStore,
         upload_security: FINANCIAL_UPLOAD_SECURITY,
         engines: {
           payroll_ge_basic: payroll.ok,

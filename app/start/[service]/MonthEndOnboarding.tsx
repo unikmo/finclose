@@ -38,7 +38,7 @@ export default function MonthEndOnboarding({ presetKey }: { presetKey?: Onboardi
   const currentStep = !preset ? 0 : !uploadComplete ? 1 : 2;
   const runtimeBlocked = runtime?.real_data_allowed_by_config === false;
 
-  const storageKey = useMemo(() => onboardingStorageKey('balance-books', preset), [preset]);
+  const storageKey = useMemo(() => onboardingStorageKey('balance-books', preset) + ':' + (user?.user_id || 'guest'), [preset,user?.user_id]);
 
   useEffect(() => {
     Promise.all([
@@ -53,7 +53,7 @@ export default function MonthEndOnboarding({ presetKey }: { presetKey?: Onboardi
   useEffect(() => {
     if (!preset) return;
     const stored = sessionStorage.getItem(storageKey);
-    if (stored) setDeploymentId(stored);
+    setDeploymentId(stored || '');
   }, [preset, storageKey]);
 
   async function api(path: string, init: RequestInit = {}) {
@@ -153,7 +153,15 @@ export default function MonthEndOnboarding({ presetKey }: { presetKey?: Onboardi
           <span className="home-brand-copy"><strong>Finbuks</strong><small>EU month-end preparation</small></span>
         </Link>
         <div className="service-nav-actions">
-          {user && <span className="signed-in-as">{user.email}</span>}
+          {accountComplete && user && <><span className="signed-in-as">{user.email}</span>
+            <button className="nav-signout" disabled={busy} onClick={async()=>{
+              setBusy(true);
+              try{
+                await api('/account/logout',{method:'POST'});
+                sessionStorage.removeItem(storageKey);
+                window.location.replace('/start/balance-books');
+              }catch{setNote('Sign-out failed. Try again.');setBusy(false)}
+            }}>Sign out</button></>}
           <Link href="/" className="service-back">← Back to Finbuks</Link>
         </div>
       </header>
@@ -221,6 +229,14 @@ export default function MonthEndOnboarding({ presetKey }: { presetKey?: Onboardi
               <button className="service-primary" onClick={submitAccount} disabled={busy || !email || !password || (authMode === 'register' && !name)}>
                 {authMode === 'register' ? 'Create account & continue' : 'Sign in & continue'}
               </button>
+              {authMode==='login' && <button className="service-secondary" type="button" disabled={busy||!email} onClick={async()=>{
+                setBusy(true);
+                try{
+                  await api('/account/password-reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
+                  setNote('If the account is active, check your inbox for a reset link.');
+                }catch{setNote('Reset email is unavailable. Try again later.')}
+                finally{setBusy(false)}
+              }}>Forgot password?</button>}
               {pendingVerify && (
                 <label>
                   <span>6-digit code</span>

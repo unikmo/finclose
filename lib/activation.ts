@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { DocumentStore as Firestore } from './host-store';
+import type { DocumentStore as LocalStore } from './host-store';
 
 // Counting how many client companies a partner runs Finbuks on, without holding any of their
 // financial data. A run reports only: the partner's id, the company's country and registry number
@@ -123,10 +123,10 @@ export class InMemoryActivationStore implements ActivationStore {
 const ACTIVATIONS = 'finclose_prod_activations';
 const safe = (value: string) => value.replace(/[^A-Za-z0-9_:-]/g, '_');
 
-export class FirestoreActivationStore implements ActivationStore {
-  private readonly injectedDb?: Firestore;
-  constructor(db?: Firestore) { this.injectedDb = db; }
-  private async db(): Promise<Firestore> {
+export class HostActivationStore implements ActivationStore {
+  private readonly injectedDb?: LocalStore;
+  constructor(db?: LocalStore) { this.injectedDb = db; }
+  private async db(): Promise<LocalStore> {
     if (this.injectedDb) return this.injectedDb;
     const {documents}=await import('./host-store');
     return documents();

@@ -44,9 +44,15 @@ test('account, local database, tenant scoping, review, reset and revocation',asy
  const scope=async(id:string)=>authoriseIdentity({kind:'customer',user:{...active,user_id:id,email_verified:true,auth_mode:'LAB_ACCOUNT_SESSION'}},'one','ACCOUNTANT');
  const a=await scope(user.user_id),b=await scope('other');
  assert.notEqual(a.company_id,b.company_id);
+ const {requireCompanyAccess}=await import('../lib/tenancy.ts');
+ const identity={...active,email_verified:true,auth_mode:'HOST_ACCOUNT_SESSION' as const};
+ await tree.ref('finclose_company_ownership/one').set({organization_id:'tenant'});
+ await tree.ref('finclose_organization_memberships/tenant/'+user.user_id).set({role:'OWNER',status:'ACTIVE'});
+ await requireCompanyAccess('one',identity,'ACCOUNTANT');
+ await assert.rejects(requireCompanyAccess('one',{...identity,user_id:'other'},'VIEWER'),/access/);
  const docs=await documentStore();
  assert.equal(docs.constructor.name,'HostDocumentStore');
- assert.equal((await packStore()).constructor.name,'FirestorePackStore');
+ assert.equal((await packStore()).constructor.name,'HostPackStore');
  const db=documents();
  const doc=db.collection('test').doc('sample');
  await doc.create({tenant:a.company_id});
@@ -54,6 +60,12 @@ test('account, local database, tenant scoping, review, reset and revocation',asy
  assert.equal((await db.collection('test').where('tenant','==',b.company_id).get()).size,0);
  await assert.rejects(db.runTransaction(async tx=>{tx.update(doc,{tenant:b.company_id});throw Error('rollback')}));
  assert.equal((await doc.get()).data().tenant,a.company_id);
+ const results=await Promise.all(Array.from({length:6},()=>db.runTransaction(async tx=>{
+  const once=db.collection('test').doc('idempotent');
+  if((await tx.get(once)).exists)return false;
+  tx.create(once,{tenant:a.company_id});return true;
+ })));
+ assert.equal(results.filter(Boolean).length,1);
  const file=bucket.file('sample/a');
  await file.save(Buffer.from('private-synthetic-data'));
  assert.equal((await file.download())[0].toString(),'private-synthetic-data');
@@ -74,5 +86,11 @@ test('account, local database, tenant scoping, review, reset and revocation',asy
  assert.ok(currentUser(req));logoutResponse(req);assert.equal(currentUser(req),null);
  const dbBytes=readFileSync(join(root,'application.sqlite'));
  for(const text of [email,password,'private-synthetic-data'])assert.equal(dbBytes.includes(text),false);
+ process.env.FINCLOSE_RUNTIME_MODE='PRODUCTION';
+ const {runtimeReadiness}=await import('../lib/runtime-mode.ts');
+ assert.equal(runtimeReadiness().real_data_allowed_by_config,false);
+ const {registerProductionOrganization}=await import('../lib/production-ledger.ts');
+ await registerProductionOrganization({organization_id:'sandbox',name:'Sandbox',actor_user_id:'owner'});
+ assert.equal((await db.collection('finclose_prod_organizations').doc('sandbox').get()).data().name,'Sandbox');
  setMailTransportForTests(null);
 });

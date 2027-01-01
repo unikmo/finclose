@@ -32,7 +32,7 @@ function open(){
   const body=Buffer.concat([iv,c.getAuthTag(),bytes]);
   const result=version?db.prepare('UPDATE records SET version=?,body=? WHERE k=? AND version=?').run(version+1,body,digest(k),version)
     :db.prepare('INSERT OR IGNORE INTO records VALUES(?,1,?)').run(digest(k),body);
-  if(result.changes!==1)throw Object.assign(Error('store conflict, retry'),{status:409});
+  if(result.changes!==1)throw Object.assign(Error('store conflict, retry'),{status:409,conflict:true});
  }
  return {load,save,drop:(k:string)=>db.prepare('DELETE FROM records WHERE k=?').run(digest(k))};
 }
@@ -159,7 +159,15 @@ class Batch {
 export class DocumentStore {
  collection(key:string){return new Collection(key)}
  batch(){return new Batch()}
- async runTransaction<T>(fn:(t:Batch)=>Promise<T>){const t=this.batch();const out=await fn(t);await t.commit();return out}
+ async runTransaction<T>(fn:(t:Batch)=>Promise<T>):Promise<T>{
+  // Retry only storage revision conflicts. Domain errors must retain their original meaning.
+  for(let attempt=0;;attempt++){
+   const t=this.batch(),out=await fn(t);
+   try{await t.commit();return out}catch(e){
+    if(!(e as {conflict?:boolean}).conflict||attempt>=7)throw e;
+   }
+  }
+ }
 }
 export const documents=()=>new DocumentStore();
 

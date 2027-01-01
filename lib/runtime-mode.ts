@@ -8,7 +8,7 @@ export type RuntimeReadiness = {
   real_data_mode: boolean;
   host_auth_server_ready: boolean;
   host_auth_client_ready: boolean;
-  firestore_ledger_configured: boolean;
+  host_ledger_configured: boolean;
   storage_ready: boolean;
   release_gate_approved: boolean;
   pilot_release_gate_approved: boolean;
@@ -56,7 +56,7 @@ export function runtimeReadiness(): RuntimeReadiness {
   const realDataMode = mode !== 'LAB';
   const hostAuthServerReady=ready();
   const hostAuthClientReady=hostAuthServerReady;
-  const firestoreLedgerConfigured=hostAuthServerReady;
+  const localStoreLedgerConfigured=hostAuthServerReady;
   const storageReady=hostAuthServerReady;
   const pilotApproved = pilotReleaseGateApproved();
   const productionApproved = productionReleaseGateApproved();
@@ -72,7 +72,7 @@ export function runtimeReadiness(): RuntimeReadiness {
     blockers.push('HOST_MIGRATION_AND_SCANNER_SIGNOFF_REQUIRED');
     if (!hostAuthServerReady) blockers.push('HOST_AUTH_SERVER_NOT_CONFIGURED');
     if (!hostAuthClientReady) blockers.push('HOST_AUTH_CLIENT_NOT_CONFIGURED');
-    if (!firestoreLedgerConfigured) blockers.push('HOST_LEDGER_NOT_CONFIGURED');
+    if (!localStoreLedgerConfigured) blockers.push('HOST_LEDGER_NOT_CONFIGURED');
     if (!storageReady) blockers.push('HOST_STORAGE_NOT_CONFIGURED');
     if (!releaseApproved) blockers.push(mode === 'PILOT' ? 'PILOT_RELEASE_GATE_NOT_APPROVED' : 'PRODUCTION_RELEASE_GATE_NOT_APPROVED');
     if (quarantineMode === 'SCANNER' && !uploadScannerVerified) blockers.push('UPLOAD_SCANNER_NOT_VERIFIED');
@@ -85,7 +85,7 @@ export function runtimeReadiness(): RuntimeReadiness {
     real_data_mode: realDataMode,
     host_auth_server_ready: hostAuthServerReady,
     host_auth_client_ready: hostAuthClientReady,
-    firestore_ledger_configured: firestoreLedgerConfigured,
+    host_ledger_configured: localStoreLedgerConfigured,
     storage_ready: storageReady,
     release_gate_approved: releaseApproved,
     pilot_release_gate_approved: pilotApproved,
@@ -124,6 +124,6 @@ export function publicRuntimeProfile() {
     upload_scanner_verified: readiness.upload_scanner_verified,
     upload_quarantine_ready: readiness.upload_quarantine_ready,
     auth_mode: readiness.real_data_mode ? 'HOST_ACCOUNT_SESSION' : 'LAB_ACCOUNT_SESSION',
-    ledger: readiness.firestore_ledger_configured ? 'HOST_SQLITE_CONFIGURED' : 'HOST_SQLITE_REQUIRED'
+    ledger: readiness.host_ledger_configured ? 'HOST_SQLITE_CONFIGURED' : 'HOST_SQLITE_REQUIRED'
   };
 }
