@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finbuks · Private review</title><style>
+*{box-sizing:border-box}body{background:#102943;color:#fffaf0;max-width:840px;margin:auto;padding:4vw;font:16px/1.55 system-ui}h1,h2{font:400 2rem Georgia,serif;margin:.6em 0}
+header{border-bottom:1px solid #637689;padding:12px 0;color:#f4c065}section{padding:14px 0;border-top:1px solid #637689}button,input,select,textarea{max-width:100%;border:0;border-radius:7px;padding:11px;font:inherit;margin:6px 0}button{background:#efc06c;color:#132f46;cursor:pointer;font-weight:600}input,textarea,select{background:#fefdf7;color:#102943;display:block;width:100%}textarea,pre{font:14px/1.5 monospace;white-space:pre-wrap;overflow-wrap:anywhere}#status{color:#f4c065}a{color:inherit}summary{cursor:pointer;padding:10px 0}label{display:block;margin-top:8px}
+</style><header>Finbuks. &nbsp; PRIVATE PREVIEW · SYNTHETIC ONLY</header>
+<h1>Prepare a sample month</h1><p>Use invented records only. This isolated workspace expires reports after 24 hours. No customer login, filing or posting.</p>
+<p id="status" role="status"></p>
+<form id="account"><label>Test email<input name="email" type="email" placeholder="owner@example.invalid" required></label><label>Test password · at least 15 characters<input name="password" type="password" minlength="15" required autocomplete="off"></label><button value="register">Create test account</button> <button value="login">Sign in</button></form>
+<main hidden><button id="logout">Sign out</button>
+<section><h2>Match statement rows</h2>
+<label>Base currency<select id="base"><option>USD</option><option>GEL</option><option>EUR</option><option>GBP</option></select></label>
+<label>Choose synthetic.csv or use the example<input id="file" type="file" accept=".csv"></label>
+<label>Statement<textarea id="csv" rows="4">date,amount,currency,counterparty,description
+2026-04-04,250.00,USD,SYNTHETIC,sale
+2026-04-04,-5.00,USD,SYNTHETIC,fee
+</textarea></label>
+<label>Ledger entries · same-currency matching<textarea id="ledger" rows="4">[{"ledger_id":"test-1","amount_cents":25000,"date":"2026-04-04","currency":"USD"}]</textarea></label>
+<label>Documented rates · sample only, base units per original unit<textarea id="rates" rows="4">[{"date":"2026-04-04","from":"USD","to":"GEL","rate":"2.505","source":"synthetic","reference":"fixture-1"}]</textarea></label>
+<button id="match">Reconcile</button>
+<label>Saved review packs<select id="packs"></select></label><button id="export">Export review CSV</button> <button id="reuse">Load saved rates</button>
+<pre id="output"></pre></section>
+<section><h2>Review collected tax</h2><p>Monthly evidence only. Texas retail goods need a documented local rate. Georgia, Estonia, Germany and the UK support standard domestic sales only. A reviewer must decide eligibility.</p>
+<label>Market<select id="market"><option>TX</option><option>GE</option><option>EE</option><option>DE</option><option>GB</option></select></label>
+<label>Sample sales and remittances · minor units<textarea id="evidence" rows="13"></textarea></label><button id="tax">Check evidence</button><pre id="taxout"></pre></section></main>
+<script src="/prepare.js"></script></html>

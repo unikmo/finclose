@@ -1,0 +1,22 @@
+// Only operates on private pilot stores. Never updates the source service.
+import {join} from 'node:path';
+import {readFileSync,mkdirSync,existsSync,chmodSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {openVault} from './vault.mjs';
+import assert from 'node:assert/strict';
+process.umask(0o077);
+const [root,dest]=process.argv.slice(2);
+assert(root&&dest&&!existsSync(dest)&&existsSync(join(root,'records','private.sqlite')));
+const key=readFileSync(join(root,'key'));
+const source=openVault(join(root,'records'),key);
+mkdirSync(dest,{mode:0o700});
+const file=join(dest,'private.sqlite');
+await source.backupTo(file);
+chmodSync(file,0o600);
+const copy=openVault(dest,key);
+const counts=copy.verify();
+assert.deepEqual(counts,source.verify());
+copy.close();source.close();
+const manifest={counts,sha256:createHash('sha256').update(readFileSync(file)).digest('hex')};
+writeFileSync(join(dest,'manifest.json'),JSON.stringify(manifest),{flag:'wx',mode:0o600});
+console.log('Backup verified',counts);
