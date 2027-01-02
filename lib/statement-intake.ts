@@ -302,6 +302,7 @@ export function parseBankStatementCsv(input: string, options: IntakeOptions = {}
     if (cents === null) { result.rejected.push({ row: rowNumber, reason: 'unreadable amount', raw }); continue; }
     // A fee column (Revolut, Stripe) is money leaving separately from the amount, so it becomes its own outgoing row.
     const feeRaw = columns.fee === undefined ? null : parseAmountToCents(cell('fee'));
+    if(columns.fee!==undefined&&cell('fee').trim()&&feeRaw===null){result.rejected.push({row:rowNumber,reason:'unreadable fee',raw});continue}
     const feeCents = feeRaw ? -Math.abs(feeRaw) : 0;
     if (cents === 0 && feeCents === 0) { result.rejected.push({ row: rowNumber, reason: 'zero amount', raw }); continue; }
 

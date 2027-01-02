@@ -7,21 +7,37 @@ export const evidenceHeader='type,link,currency,minor,closing,count,reference,da
 const accounts:Record<string,string>={sale:'Revenue clearing',expense:'Operating expenses',fee:'Gateway fees',refund:'Sales returns',chargeback:'Disputes',transfer:'Transfer clearing',payroll:'Payroll payable',tax:'Tax payable',rounding:'Documented rounding'};
 const num=(v:string)=>/^-?(0|[1-9]\d{0,14})$/.test(v)?BigInt(v):null;
 const safe=(v:string)=>/^[A-Za-z0-9][A-Za-z0-9_.:/-]{1,125}$/.test(v);
+// Final verification accepts a narrow decimal dialect. Other bank formats stay draft-only.
+export function exactSource(csv:string,tx:NormalisedBankTransaction[]){
+ const rows=csv.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n').replace(/\n$/,'').split('\n');
+ const header=rows.shift()!.toLowerCase().split(',');
+ const amount=header.indexOf('amount'),currency=header.indexOf('currency'),date=header.indexOf('date');
+ if(amount<0||currency<0||date<0||new Set(header).size!==header.length||rows.length!==tx.length||
+   header.some(h=>!['date','amount','currency','description','reference','counterparty'].includes(h)))return false;
+ const byRow=new Map(tx.map(t=>[t.source_row,t]));
+ return rows.every((row,i)=>{
+   const cells=row.split(','),t=byRow.get(i+2);
+   if(!t||row.includes('"')||cells.length!==header.length||cells[date]!==t.date||cells[currency]!==t.currency)return false;
+   const m=/^(-?)([0-9]+)(?:\.(\d{1,2}))?$/.exec(cells[amount]);
+   return !!m&&BigInt(m[1]+m[2]+(m[3]||'').padEnd(2,'0'))===BigInt(t.amount_cents);
+ });
+}
 const currencyCodes=new Set('EUR USD GBP CHF GEL PLN DKK SEK CZK HUF RON NOK CAD AUD NZD SGD HKD ZAR TZS MUR XAF'.split(' '));
 const quote=(x:string)=>'"'+x.replace(/"/g,'""')+'"';
 function convert(x:bigint,n:bigint,d:bigint){
- const a=x<0n?-x:x;
- return (x<0n?-1n:1n)*((a*n*2n+d)/(d*2n));
+ const a=x<BigInt(0)?-x:x;
+ return (x<BigInt(0)?-BigInt(1):BigInt(1))*((a*n*BigInt(2)+d)/(d*BigInt(2)));
 }
 type Row={type:string;link:string;currency:string;minor:bigint;closing:string;count:string;reference:string;date:string;numerator:string;denominator:string};
 export function balanceReview(tx:NormalisedBankTransaction[],country:string,base:string,period:{start:string;end:string},
- evidence:unknown,state:unknown,rejected:number,taxDecision:unknown,local:unknown){
+ evidence:unknown,state:unknown,rejected:number,taxDecision:unknown,local:unknown,source?:string,opening?:number|null,closing?:number|null){
  const holds=new Set<string>(),tax=new Set<string>(),lines:string[][]=[];
  const controls=new Map<string,Row>(),pieces=new Map<string,Row[]>(),fx=new Map<string,Row>();
  const transfers=new Map<string,bigint[]>(),seen=new Set<string>();
  const scope=country==='US'&&typeof state==='string'&&Object.hasOwn(states,state)?state:'';
  const profile=marketFor(country);
  const sources=scope?[states[scope].url]:profile?.sources||taxSources[country]||[];
+ if(source!==undefined&&!exactSource(source,tx))holds.add('Verified statements need ISO dates, explicit currency and exact decimal amounts without inline fees or extra columns');
  if(rejected)holds.add('Rejected statement rows: '+rejected);
  if(!currencyCodes.has(base))holds.add('Unsupported base currency');
  if(typeof evidence!=='string'||!evidence.trim())holds.add('Statement and allocation evidence required');
@@ -41,7 +57,7 @@ export function balanceReview(tx:NormalisedBankTransaction[],country:string,base
     else controls.set(currency,r);
    }else if(type==='fx'){
     const k=currency+'/'+date;
-    if(link!==base||minor!==0n||closing||count||fx.has(k)||!/^\d{1,12}$/.test(numerator)||!/^\d{1,12}$/.test(denominator)||!BigInt(numerator)||!BigInt(denominator))holds.add('Invalid or duplicate FX '+k);
+    if(link!==base||minor!==BigInt(0)||closing||count||fx.has(k)||!/^\d{1,12}$/.test(numerator)||!/^\d{1,12}$/.test(denominator)||!BigInt(numerator)||!BigInt(denominator))holds.add('Invalid or duplicate FX '+k);
     else fx.set(k,r);
    }else{
     if(!Object.hasOwn(accounts,type)||!link||!minor||closing||count||numerator||denominator||seen.has(reference))holds.add('Invalid or repeated allocation '+(i+2));
@@ -57,43 +73,47 @@ export function balanceReview(tx:NormalisedBankTransaction[],country:string,base
  for(const t of tx){
   const link=linkFor(t),ccy=t.currency;
   if(!currencyCodes.has(ccy)||!Number.isSafeInteger(t.amount_cents)||t.date<period.start||t.date>period.end||!t.amount_cents){holds.add('Invalid statement row '+link);continue}
-  const amount=BigInt(t.amount_cents),m=movements.get(ccy)||{net:0n,count:0};
+  const amount=BigInt(t.amount_cents),m=movements.get(ccy)||{net:BigInt(0),count:0};
   m.net+=amount;m.count++;movements.set(ccy,m);
   if(refs.has(link)||t.possible_duplicate_of)holds.add('Duplicate requires resolution '+link);
   refs.add(link);
   const rateKey=ccy+'/'+t.date,rate=fx.get(rateKey);
   if(ccy!==base&&!rate){holds.add('Missing dated FX '+rateKey);continue}
   if(ccy!==base)usedFx.add(rateKey);
-  const n=ccy===base?1n:BigInt(rate!.numerator),d=ccy===base?1n:BigInt(rate!.denominator);
+  const n=ccy===base?BigInt(1):BigInt(rate!.numerator),d=ccy===base?BigInt(1):BigInt(rate!.denominator);
   const group=pieces.get(link)||[];usedLinks.add(link);
   if(!group.length){holds.add('Missing receipt, payout or payroll evidence '+link);continue}
-  if(group.some(r=>r.currency!==ccy||r.date!==t.date)||group.reduce((s,r)=>s+r.minor,0n)!==amount)holds.add('Unmatched allocation '+link);
-  if(group.reduce((s,r)=>s+convert(r.minor,n,d),0n)!==convert(amount,n,d))holds.add('FX rounding or payout difference '+link);
+  if(group.some(r=>r.currency!==ccy||r.date!==t.date)||group.reduce((s,r)=>s+r.minor,BigInt(0))!==amount)holds.add('Unmatched allocation '+link);
+  if(group.reduce((s,r)=>s+convert(r.minor,n,d),BigInt(0))!==convert(amount,n,d))holds.add('FX rounding or payout difference '+link);
   for(const r of group){
    if(!Object.hasOwn(accounts,r.type))continue;
-   const translated=convert(r.minor,n,d),positive=r.minor>0n;
+   const translated=convert(r.minor,n,d),positive=r.minor>BigInt(0);
    if((['expense','fee','payroll','refund','chargeback','tax'].includes(r.type)&&positive)||(r.type==='sale'&&!positive))holds.add('Direction mismatch '+link);
    if(!translated)holds.add('Below base precision '+link);
-   if(r.type==='rounding'&&(r.minor>1n||r.minor< -1n))holds.add('Rounding exceeds one minor unit '+link);
+   if(r.type==='rounding'&&(r.minor>BigInt(1)||r.minor< -BigInt(1)))holds.add('Rounding exceeds one minor unit '+link);
    if(r.type==='transfer'){
     const pair=r.reference.split(':')[0],legs=transfers.get(pair)||[];
     legs.push(translated);transfers.set(pair,legs);
    }
-   if(ccy==='XAF' && r.minor%100n!==0n)holds.add('Fractional XAF '+link);
+   if(ccy==='XAF' && r.minor%BigInt(100)!==BigInt(0))holds.add('Fractional XAF '+link);
    const account=accounts[r.type],key=ccy+'/'+account;
-   totals.set(key,(totals.get(key)||0n)+r.minor);
-   baseTotals.set(account,(baseTotals.get(account)||0n)+translated);
+   totals.set(key,(totals.get(key)||BigInt(0))+r.minor);
+   baseTotals.set(account,(baseTotals.get(account)||BigInt(0))+translated);
    for(const [label,signed,converted] of [['Bank',r.minor,translated],[account,-r.minor,-translated]] as const){
-    lines.push([link,t.date,ccy,label,signed>0n?String(signed):'0',signed<0n?String(-signed):'0',base,converted>0n?String(converted):'0',converted<0n?String(-converted):'0',r.reference,ccy===base?'identity':rate!.reference,String(n),String(d)]);
+    lines.push([link,t.date,ccy,label,signed>BigInt(0)?String(signed):'0',signed<BigInt(0)?String(-signed):'0',base,converted>BigInt(0)?String(converted):'0',converted<BigInt(0)?String(-converted):'0',r.reference,ccy===base?'identity':rate!.reference,String(n),String(d)]);
    }
   }
  }
- for(const [k,legs] of transfers)if(legs.length!==2||legs[0]+legs[1]!==0n)holds.add('Unpaired transfer '+k);
+ for(const [k,legs] of transfers)if(legs.length!==2||legs[0]+legs[1]!==BigInt(0))holds.add('Unpaired transfer '+k);
  for(const k of pieces.keys())if(!usedLinks.has(k))holds.add('Extra allocation '+k);
  for(const k of fx.keys())if(!usedFx.has(k))holds.add('Unused rate '+k);
  for(const ccy of new Set([...controls.keys(),...movements.keys()])){
    const m=movements.get(ccy),r=controls.get(ccy);
    if(!m||!r||m.count!==Number(r.count)||r.minor+m.net!==num(r.closing))holds.add('Check opening, closing and count '+ccy);
+ }
+ if(opening!=null&&closing!=null){
+  const supplied=controls.get(base);
+  if(!supplied||supplied.minor!==BigInt(opening)||num(supplied.closing)!==BigInt(closing))holds.add('Conflicting statement balances');
  }
  if(!lines.length)holds.add('No matched journal');
  if(!sources.length)tax.add('Missing jurisdiction source');

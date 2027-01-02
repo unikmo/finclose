@@ -152,7 +152,7 @@ export function prepareStatementReview(request: StatementPrepRequest, generatedA
     generated_at: generatedAt
   });
   if (profile) pack.limitations.push(...countryNotes);
-  const balanceResult=balanceReview(transactions,jurisdictionInput,currencyInput,pack.period,request.evidence_csv,request.state,intake.rejected.length,request.tax_decision,request.local_evidence);
+  const balanceResult=balanceReview(transactions,jurisdictionInput,currencyInput,pack.period,request.evidence_csv,request.state,intake.rejected.length,request.tax_decision,request.local_evidence,csv,openingBalance,closingBalance);
   pack.limitations.push(balanceResult.balanced?'Statement and journal controls passed. Tax review is separate.':'Unverified statement. '+balanceResult.holds.slice(0,5).join('; '));
   pack.pack_hash=crypto.createHash('sha256').update(canonicalJson([pack.pack_hash,request,balanceResult])).digest('hex');
   return {

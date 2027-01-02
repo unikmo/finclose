@@ -43,9 +43,9 @@ for(const code of codes)test(code+' statement to controlled journal and approval
  const rows=approvedJournal(signed).split('\r\n').slice(1).map(r=>r.replaceAll('"','').split(','));
  assert.equal(rows.length,10);
  for(const cur of [request.currency,rows[8][2]]){
-  assert.equal(rows.filter(r=>r[2]===cur).reduce((n,r)=>n+BigInt(r[4])-BigInt(r[5]),0n),0n);
+  assert.equal(rows.filter(r=>r[2]===cur).reduce((n,r)=>n+BigInt(r[4])-BigInt(r[5]),BigInt(0)),BigInt(0));
  }
- assert.equal(rows.reduce((n,r)=>n+BigInt(r[7])-BigInt(r[8]),0n),0n);
+ assert.equal(rows.reduce((n,r)=>n+BigInt(r[7])-BigInt(r[8]),BigInt(0)),BigInt(0));
  assert.equal(balance.translated_minor['Gateway fees'],'-450');
  for(const csv of ['',request.evidence_csv.replace('9400','9401'),request.evidence_csv.replace('9400,1','9400,2'),request.evidence_csv.replace(/fx,.*\n/,''),request.evidence_csv.replace('-150','-151')])
   assert.equal(prepareStatementReview({...request,evidence_csv:csv}).balance.proposed_csv,'');
@@ -78,4 +78,16 @@ test('payroll, transfer pair, tax and documented rounding without plugs',()=>{
  assert.deepEqual(run(body).holds,[]);
  assert.equal(run(body.replace('pair:b','else:b')).balanced,false);
  assert.equal(run(body.replace('payroll-ref','')).balanced,false);
+});
+
+test('hold overprecision, mismatched controls and first-row currency labels',()=>{
+ const req=fixture('CH');
+ for(const patch of [{opening_balance:'2',closing_balance:'95'},{csv_text:req.csv_text.replace('93.00','93.0001')}]){
+  assert.equal(prepareStatementReview({...req,...patch}).balance.balanced,false);
+ }
+ const csv_text=['date,amount,currency,counterparty,description','2026-10-12,-1.00,USD,LHV,bank fee','2026-10-13,-2.00,CHF,LHV,bank fee'].join('\n');
+ const r=prepareStatementReview({...req,csv_text,evidence_csv:''});
+ assert.equal(r.pack.category_totals.length,2);
+ assert.match(r.markdown,/Money in: 0.00 CHF/);
+ assert.equal(r.balance.balanced,false);
 });
