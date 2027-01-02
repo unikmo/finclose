@@ -1,3 +1,4 @@
+const preview = process.env.NEXT_PUBLIC_FINBUKS_PREVIEW === '1';
 const safeguards = [
   {
     title: 'EU-Only Hosting',
@@ -18,6 +19,14 @@ const safeguards = [
 ] as const;
 
 export default function SecurityStrip() {
+  if (preview) return (
+    <section className="security-strip" aria-label="Preview data">
+      <div className="security-strip-heading"><p className="prep-eyebrow">Host Europe · Sample data</p>
+        <h2>Review without connecting a ledger</h2>
+        <p>The preview uses fictional records. No bank connection, document upload or ledger posting is available.</p>
+      </div>
+    </section>
+  );
   return (
     <section className="security-strip" aria-label="EU Security and Trust">
       <div className="security-strip-heading">

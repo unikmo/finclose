@@ -1,3 +1,4 @@
+const preview = process.env.NEXT_PUBLIC_FINBUKS_PREVIEW === '1';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import MarketingNav from '../marketing-nav';
@@ -28,7 +29,7 @@ export default function HowItWorks() {
           <p className="prep-eyebrow">How Finbuks works</p>
           <h1>{HERO_HEADLINE}</h1>
           <p className="solution-deck">{HERO_SUBHEADLINE}</p>
-          <Link href="/start/balance-books" className="home-cta">Start with one sample month →</Link>
+          <Link href={preview ? '/how-it-works#sample-preview' : '/start/balance-books'} className="home-cta">Explore the sample month →</Link>
         </section>
         <section className="pr-body how-steps">
           <h2>Three fast steps</h2>

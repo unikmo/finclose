@@ -1,3 +1,4 @@
+const preview = process.env.NEXT_PUBLIC_FINBUKS_PREVIEW === '1';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import MarketingNav from './marketing-nav';
@@ -50,8 +51,8 @@ export default function Home() {
         <div className="help-intro">
           <h1>{HERO_HEADLINE}</h1>
           <p>{HERO_SUBHEADLINE}</p>
-          <Link href="/start/balance-books" className="home-cta">
-            Start month-end prep →
+          <Link href={preview ? '/how-it-works#sample-preview' : '/start/balance-books'} className="home-cta">
+            {preview ? 'Explore a sample month →' : 'Start month-end prep →'}
           </Link>
           <div className="help-trust-row" aria-label="Finbuks capabilities">
             <span>Existing ledger stays in place</span>
@@ -78,10 +79,10 @@ export default function Home() {
         <div>
           <span className="prep-eyebrow">Month-end prep</span>
           <h2 id="month-end-pack-heading">Three steps to export</h2>
-          <p>Choose a ledger, upload one sample month, then review exceptions.</p>
+          <p>Follow a fictional payout from the bank statement to the proposed journal entries.</p>
         </div>
         <div className="help-grid help-grid-primary" aria-label="Finbuks products">
-          <Link href="/start/balance-books" className="help-card help-card-primary">
+          <Link href={preview ? '/how-it-works#sample-preview' : '/start/balance-books'} className="help-card help-card-primary">
             <div className="help-card-top">
               <span className="help-card-icon" aria-hidden="true">
                 <BookCloseIcon />

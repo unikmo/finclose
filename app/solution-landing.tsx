@@ -1,3 +1,4 @@
+const preview = process.env.NEXT_PUBLIC_FINBUKS_PREVIEW === '1';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import MarketingNav from './marketing-nav';
@@ -29,7 +30,7 @@ export default function SolutionLanding({ path }: { path: SolutionPath }) {
           <div className="solution-tags" aria-label="Preparation scope">
             {page.tags.map(tag => <span key={tag}>{tag}</span>)}
           </div>
-          <Link href={page.href} className="home-cta">{page.cta}</Link>
+          <Link href={preview ? (page.href === '#sample-preview' ? page.href : '/how-it-works#sample-preview') : page.href} className="home-cta">{preview ? (path === 'steuerberater' ? 'Beispiel ansehen (Englisch)' : 'Explore the sample month →') : page.cta}</Link>
           <p className="solution-caveat">{page.caveat}</p>
         </section>
         <section className="solution-workflow" aria-label="Preparation scope">
@@ -54,11 +55,11 @@ export default function SolutionLanding({ path }: { path: SolutionPath }) {
             <h2 id="partner-heading">{page.partnerTitle}</h2>
             <p>{page.partnerBody}</p>
           </div>
-          <Link className="home-cta" href={page.partnerCta ? '#practice-demo' : '/accounting-firms#practice-demo'}>
-            {path === 'steuerberater' ? 'Kanzleidemo anfragen' : page.partnerCta ? 'Request a practice demo →' : 'Explore Finbuks for firms →'}
+          <Link className="home-cta" href={preview && (page.partnerCta || path === 'steuerberater') ? '/how-it-works#sample-preview' : page.partnerCta ? '#practice-demo' : '/accounting-firms#practice-demo'}>
+            {preview && (page.partnerCta || path === 'steuerberater') ? (path === 'steuerberater' ? 'Beispiel ansehen' : 'View sample entries') : path === 'steuerberater' ? 'Kanzleidemo anfragen' : page.partnerCta ? 'Request a practice demo →' : 'Explore Finbuks for firms →'}
           </Link>
         </section>
-        {path === 'partners' && <div id="practice-demo"><LeadForm source="partners" /></div>}
+        {path === 'partners' && <div id="practice-demo">{preview ? <ReconciliationPreview /> : <LeadForm source="partners" />}</div>}
         <SecurityStrip />
       </article>
     </main>

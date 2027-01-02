@@ -1,3 +1,4 @@
+const preview = process.env.NEXT_PUBLIC_FINBUKS_PREVIEW === '1';
 import type { Metadata } from 'next';
 import './globals.css';
 import './service-start.css';
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={`${sourceSerif.variable} ${sourceSans.variable}`}>
       <body className={sourceSans.className}>
+        {preview && <aside className="preview-note">Public preview · Accounts, uploads and payments are closed. <a href="/how-it-works#sample-preview">Try the sample</a></aside>}
         {children}
         <SiteFooter />
       </body>

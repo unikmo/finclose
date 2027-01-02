@@ -310,3 +310,7 @@ h1,h2,h3,h4,
 
 .home-menu .solutions-menu-list{max-height:65dvh;overflow-y:auto;overscroll-behavior:contain}
 .solution-hero h1{overflow-wrap:anywhere;hyphens:auto}
+
+.preview-note{background:#102e43;color:white;text-align:center;padding:10px 16px;font:500 14px/1.5 system-ui}
+.preview-note a{color:#bcf6df;text-decoration:underline;white-space:nowrap}
+.sample-preview button.home-cta{margin:1rem 0;cursor:pointer;font:inherit}

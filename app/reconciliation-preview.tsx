@@ -1,6 +1,9 @@
+'use client';
+import { useState } from 'react';
 import { euro, sampleRecords, sampleStatus } from '../lib/sample-reconciliation';
 
 export default function ReconciliationPreview() {
+  const [exceptions, setExceptions] = useState(false);
   return (
     <section className="sample-preview" id="sample-preview" aria-labelledby="sample-heading">
       <div className="sample-header">
@@ -8,13 +11,16 @@ export default function ReconciliationPreview() {
         <h2 id="sample-heading">Sample payout lines and journals</h2>
         <p>Fictional rows only. Auto-Matched or Needs Review.</p>
       </div>
-      <div className="sample-table" role="table" aria-label="Sample reconciliation preview">
+      <button type="button" className="home-cta" aria-pressed={exceptions} onClick={()=>setExceptions(!exceptions)}>
+        {exceptions ? 'Show all transactions' : 'Show only items needing review'}
+      </button>
+      <div className="sample-table"  role="table" aria-label="Sample reconciliation preview">
         <div className="sample-row sample-table-head" role="row">
           <div role="columnheader">Raw Stripe / Wise sample lines</div>
-          <div role="columnheader">SmartAccounts / DATEV-ready journal lines</div>
+          <div role="columnheader">Illustrative journal entries</div>
           <div role="columnheader">Status</div>
         </div>
-        {sampleRecords.map(record => (
+        {sampleRecords.filter(record => !exceptions || record.status === "review").map(record => (
           <div className="sample-row" role="row" key={record.id}>
             <div className="sample-source" role="cell">
               <strong>{record.source}</strong>

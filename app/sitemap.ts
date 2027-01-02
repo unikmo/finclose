@@ -1,3 +1,4 @@
+const preview = process.env.NEXT_PUBLIC_FINBUKS_PREVIEW === '1';
 import type { MetadataRoute } from 'next';
 import { canonicalSolution, solutionDirectory } from './solutions-data';
 
@@ -21,7 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly' as const,
       priority: 0.9
     })),
-    ...SERVICES.map((service) => ({
+    ...(preview ? [] : SERVICES).map((service) => ({
       url: `${BASE_URL}/start/${service}`,
       lastModified: now,
       changeFrequency: 'monthly' as const,
