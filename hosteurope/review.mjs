@@ -1,10 +1,10 @@
-import {markets} from '../lib/eu-market-review.ts';
+import {markets,rateEvidence,referenceSource} from '../lib/eu-market-review.ts';
 // Review-only calculations. All inputs are tax-exclusive integer minor units.
 // Category, location, registration and nexus decisions must come from a reviewer.
 export const euSnapshot=Object.fromEntries(Object.entries(markets).filter(([c])=>!['CM','TZ','ZA','MU'].includes(c)).map(([code,p])=>[code,p.rate*100]));
 export const rules={
  ...Object.fromEntries(Object.entries(markets).map(([code,p])=>[code,{
-  currency:p.currency,bps:p.rate*100,from:p.from,through:p.through,source:p.sources[0],sources:p.sources,note:p.note
+  currency:p.currency,bps:p.rate*100,from:p.from,profile:true,verifiedOn:p.verifiedOn,historicalThrough:p.historicalThrough,source:p.sources[0],sources:p.sources,note:p.note
  }])),
  MA:{currency:'USD',from:'2009-08-01',bps:625,source:'https://www.mass.gov/technical-information-release/tir-09-11-change-in-rate-scope-and-computation-of-salesuse-taxes'},
  MI:{currency:'USD',from:'1994-05-01',bps:600,source:'https://www.michigan.gov/treasury/reference/rab/content/1994/revenue-administrative-bulletin-1994-3',agency:'https://www.michigan.gov/taxes/business-taxes/sales-use-tax'},
@@ -33,10 +33,11 @@ export function liability({market,period,sales,remittances}){
   unique(x);
   check(iso(x.date)&&x.date.slice(0,7)===period&&money(x.net)&&money(x.collected)&&x.currency===rule.currency,'sale outside period or invalid');
   const issues=[];
-  if(rule.through){
+  const evidenceState=rule.profile?rateEvidence(market,x.date):null;
+  if(rule.profile){
    if(market==='TZ' && (x.mainland!==true||x.withholdingAgent!==false||x.buyerRegistered!==true||!evidence(x.paymentEvidence))) issues.push('confirm mainland registered buyer, payment and withholding');
    if(market==='CM' && (x.withholdingAgent!==false||!evidence(x.surchargeEvidence))) issues.push('confirm surcharge and withholding');
-   if(x.date>rule.through)issues.push('date outside rule window');
+   if(!['HISTORICAL','CHECKED'].includes(evidenceState))issues.push(evidenceState);
    if(!evidence(x.territoryEvidence)||!evidence(x.taxPointEvidence))issues.push('confirm territory and tax point');
    if(x.reverseCharge!==false)issues.push('verify reverse charge and VAT IDs');
    if(x.specialScheme!==false)issues.push('verify reduced rates, exemptions and special schemes');
@@ -57,9 +58,9 @@ export function liability({market,period,sales,remittances}){
   const rateBps=issues.length?null:x.category==='exempt'?0:rule.bps+(tx?x.localBps:0);
   const expected=rateBps===null?null:round(BigInt(x.net)*BigInt(rateBps),10000n);
   if(expected!==null&&expected!==x.collected)issues.push('tax collected differs');
-  const referenceOnly=market!=='TZ'&&rule.through&&x.date>=rule.from&&x.date<=rule.through&&x.category==='standard-domestic'&&x.domestic===true&&x.net>=0
+  const referenceOnly=market!=='TZ'&&['HISTORICAL','CHECKED','CONFIRM_CURRENT_LAW'].includes(evidenceState)&&x.category==='standard-domestic'&&x.domestic===true&&x.net>=0
    ?round(BigInt(x.net)*BigInt(rule.bps),10000n):null;
-  return {input:x,rateBps,expected,issues,...(rule.through?{referenceOnly}:{})};
+  return {input:x,rateBps,expected,issues,...(rule.profile?{referenceOnly,evidenceState,source:referenceSource(market,x.date)}:{})};
  });
  let paid=0;
  for(const p of remittances){
@@ -70,7 +71,7 @@ export function liability({market,period,sales,remittances}){
  const collected=sales.reduce((n,x)=>n+x.collected,0);
  const expected=rows.some(x=>x.expected===null)?null:rows.reduce((n,x)=>n+x.expected,0);
  return {market,period,rule,rows,remittances,expected,collected,paid,collectedLessPaid:collected-paid,
-  review:rows.some(x=>x.issues.length)||collected!==paid,scope:'Monthly evidence comparison only. No return, input credit, filing or payment.'};
+  review:!!rule.profile||rows.some(x=>x.issues.length)||collected!==paid,scope:'Monthly evidence comparison only. No return, input credit, filing or payment.'};
 }
 export function rateIndex(observations){
  check(Array.isArray(observations)&&observations.length<=400,'rate count');

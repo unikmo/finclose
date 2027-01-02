@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {markets, reviewJournal} from '../lib/eu-market-review.ts';
+import {rateEvidence,referenceSource,markets, reviewJournal} from '../lib/eu-market-review.ts';
 import {standardVatRate,normaliseJurisdiction} from '../lib/jurisdictions.ts';
 import {prepareStatementReview} from '../lib/statement-prep.ts';
 import {liability} from '../hosteurope/review.mjs';
@@ -23,9 +23,9 @@ for(const [code,rate] of Object.entries(rates)){
   };
   if(code==='TZ') for(const x of [{mainland:false},{buyerRegistered:false},{withholdingAgent:true},{paymentEvidence:''}]) assert.equal(compare(x).expected,null);
   if(code==='CM') assert.equal(compare({surchargeEvidence:''}).expected,null);
-  const extended = ["IT","ES","NL","AT","PL","SE","DK","PT","FI","LV","LT","BG","HR","CY","CZ","GR","LU","MT","SK","SI","ZA","MU"].includes(code);
+  const extended = ["FR","BE","HU","IT","ES","NL","AT","PL","SE","DK","PT","FI","LV","LT","BG","HR","CY","CZ","GR","LU","MT","SK","SI","ZA","MU"].includes(code);
   for(const date of ['2026-12-31','2027-01-01','2027-01-02','2027-01-03','2027-01-31']){
-   const allowed = date==='2026-12-31'||code==='IE'||(extended&&date<='2027-01-02');
+   const allowed = date==='2026-12-31'||((extended||code==='IE')&&date<='2027-01-02');
    assert.equal(compare({date}).expected,allowed?100*rate:null,code+' '+date);
    assert.equal(standardVatRate(normaliseJurisdiction(code),date),allowed?rate:null);
    assert.equal(compare({date,reverseCharge:true}).expected,null);
@@ -59,3 +59,15 @@ for(const [code,rate] of Object.entries(rates)){
   assert.equal(linked.pack.entries.find(e=>e.transaction_id===doc.transaction_id)?.status,'NEEDS_REVIEW');
  });
 }
+
+test('source versions, freshness and future cutoffs are separate',()=>{
+ assert.match(referenceSource('FR','2026-12-31'),/026950057/);
+ assert.match(referenceSource('FR','2027-01-01'),/054526012/);
+ for(const code of ['HU','FR','BE','IE']){
+  assert.equal(rateEvidence(code,'2027-01-03','2027-01-02'),'OUT_OF_SCOPE');
+  assert.equal(rateEvidence(code,'2027-01-03','2027-02-01'),'CONFIRM_CURRENT_LAW');
+  assert.equal(rateEvidence(code,'2027-01-03','2027-02-02'),'REFRESH_REQUIRED');
+  assert.equal(rateEvidence(code,'2027-01-02','2027-03-01'),'CHECKED');
+ }
+ for(const code of ['CM','TZ','RO'])assert.equal(rateEvidence(code,'2027-01-01','2027-01-02'),'MANUAL_ONLY');
+});

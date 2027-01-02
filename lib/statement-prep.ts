@@ -1,4 +1,4 @@
-import {marketFor, reviewJournal} from './eu-market-review';
+import {rateEvidence,marketFor, reviewJournal} from './eu-market-review';
 import { parseAmountToCents, parseBankStatementCsv, type IntakeResult } from './statement-intake';
 import { applyAccountingAdjustments } from './statement-accounting';
 import { buildRulePack, categoriseAll, type CategorySuggestion, type LearnedRule, type VatTreatment } from './categorisation-engine';
@@ -85,9 +85,9 @@ export function prepareStatementReview(request: StatementPrepRequest, generatedA
   if (!/^[A-Z]{3}$/.test(currencyInput)) throw httpError('currency must be a 3-letter code', 400);
   const countryNotes: string[] = [];
   if (profile) {
-    countryNotes.push(profile.name+' — '+profile.rate+'% standard reference, '+profile.from+' through '+profile.through+'. '+profile.note);
+    countryNotes.push(profile.name+' — '+profile.rate+'% standard reference, '+profile.from+' onward. '+(profile.verifiedOn?'Last checked '+profile.verifiedOn:'Historical only through '+profile.historicalThrough)+'. '+profile.note);
     countryNotes.push('Check registration, exemptions, supply location and reverse charge before approval. Review labels are generic. '+profile.sources.join(' '));
-    if (periodStart<profile.from || periodEnd>profile.through) countryNotes.push('Outside the sourced window. Obtain a current national rule before relying on any rate.');
+    if (periodStart<profile.from || !['CHECKED','HISTORICAL'].includes(rateEvidence(jurisdictionInput,periodEnd))) countryNotes.push('Outside the sourced window. Obtain a current national rule before relying on any rate.');
   } else if (request.vat_registered === true && !country.has_vat) countryNotes.push(`${country.name}: ${country.note} VAT was therefore not coded.`);
   else if (country.vat_status === 'UNVERIFIED' && jurisdictionInput !== 'GENERIC') countryNotes.push(`${country.name} VAT rates are unverified (not checked against ${country.authority}). Confirm them before relying on any VAT figure.`);
   const vatRegistered = request.vat_registered === true && country.has_vat;

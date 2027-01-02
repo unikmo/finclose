@@ -25,14 +25,37 @@ function open(){
   d.setAAD(Buffer.from(k+':'+row.version));d.setAuthTag(b.subarray(12,28));
   return {version:Number(row.version),value:JSON.parse(Buffer.concat([d.update(b.subarray(28)),d.final()]).toString()) as Row};
  }
+ function capped(name:string,max:number){
+  const limit=Number(process.env[name]??max);
+  if(!Number.isSafeInteger(limit)||limit<=0||limit>max)throw Error('invalid storage limit');
+  return limit;
+ }
+ const totalLimit=capped('FINBUKS_STORE_BYTES',256*1024*1024);
+ const companyLimit=capped('FINBUKS_COMPANY_BYTES',32*1024*1024);
+ const exceeded=()=>{throw Object.assign(Error('storage quota exceeded'),{status:413})};
  function save(k:string,version:number,value:Row){
+  if(k==='docs'){
+   const usage=new Map<string,number>();
+   for(const group of Object.values(value))for(const item of Object.values(group as Row)){
+    if(typeof item?.company_id!=='string')continue;
+    const size=(usage.get(item.company_id)||0)+Buffer.byteLength(JSON.stringify(item));
+    if(size>companyLimit)exceeded();
+    usage.set(item.company_id,size);
+   }
+  }
   const iv=randomBytes(12),c=createCipheriv('aes-256-gcm',key,iv);
   c.setAAD(Buffer.from(k+':'+(version+1)));
   const bytes=Buffer.concat([c.update(JSON.stringify(value)),c.final()]);
   const body=Buffer.concat([iv,c.getAuthTag(),bytes]);
+  db.exec('BEGIN IMMEDIATE');
+  try{
+  const used=db.prepare('SELECT coalesce(sum(length(body)),0) AS n FROM records WHERE k<>?').get(digest(k)).n;
+  if(used+body.length>totalLimit)exceeded();
   const result=version?db.prepare('UPDATE records SET version=?,body=? WHERE k=? AND version=?').run(version+1,body,digest(k),version)
     :db.prepare('INSERT OR IGNORE INTO records VALUES(?,1,?)').run(digest(k),body);
   if(result.changes!==1)throw Object.assign(Error('store conflict, retry'),{status:409,conflict:true});
+  db.exec('COMMIT');
+  }catch(error){db.exec('ROLLBACK');throw error}
  }
  return {load,save,drop:(k:string)=>db.prepare('DELETE FROM records WHERE k=?').run(digest(k))};
 }
@@ -190,4 +213,31 @@ export function sessionRead(token?:string){
 }
 export function sessionEnd(token?:string){
  if(token&&/^[a-f0-9]{64}$/.test(token))change('sessions',root=>{delete root[token]});
+}
+
+// A revision conflict aborts the cleanup. Never delete from a stale list.
+export function cleanExpiredHostRows(now=Date.now()){
+ const db=store();
+ const totals={sessions:0,limits:0,packs:0};
+ const expired=(t:unknown)=>typeof t==='number'&&Number.isSafeInteger(t)&&t>0&&t<now;
+ const sessions=db.load('sessions');
+ for(const [id,row] of Object.entries(sessions.value)){
+  if(expired(row.expires)){delete sessions.value[id];totals.sessions++}
+ }
+ if(totals.sessions)db.save('sessions',sessions.version,sessions.value);
+ const docs=db.load('docs'),root=docs.value;
+ const rates:Row=root.finclose_prod_rate_limits||{};
+ for(const [id,row] of Object.entries(rates)){
+  if(expired(row.expires_at)){delete rates[id];totals.limits++}
+ }
+ const packs:Row=root.finclose_prod_review_packs||{},inputs:Row=root.finclose_prod_review_pack_inputs||{};
+ for(const [id,row] of Object.entries(packs)){
+  const input=inputs[id];
+  if(!input||row.pack_id!==id||input.pack_id!==id||!row.company_id||row.company_id!==input.company_id)continue;
+  if(expired(row.expires_at)&&expired(input.expires_at)&&row.expires_at===input.expires_at){
+   delete packs[id];delete inputs[id];totals.packs++;
+  }
+ }
+ if(totals.packs||totals.limits)db.save('docs',docs.version,root);
+ return totals;
 }

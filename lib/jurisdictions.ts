@@ -1,4 +1,4 @@
-import {marketFor, markets, type Market} from './eu-market-review';
+import {rateEvidence,marketFor, markets, type Market} from './eu-market-review';
 // National profiles are bounded standard-rate references. Special treatments require review.
 export type JurisdictionCode = Market | 'EE' | 'LV' | 'LT' | 'FI' | 'DE' | 'GB' | 'US' | 'GENERIC';
 
@@ -72,7 +72,7 @@ export function isKnownJurisdiction(input: unknown): boolean {
 
 export function standardVatRate(code: JurisdictionCode, isoDate: string): number | null {
   const profile = marketFor(code);
-  if (profile && (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate) || !Number.isFinite(Date.parse(isoDate)) || new Date(isoDate).toISOString().slice(0,10)!==isoDate || isoDate>profile.through)) return null;
+  if (profile && !['CHECKED','HISTORICAL'].includes(rateEvidence(code,isoDate))) return null;
   let rate: number | null = null;
   for (const step of JURISDICTIONS[code].standard_rates) if (isoDate >= step.from) rate = step.rate;
   return rate;
