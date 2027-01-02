@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import {balanceReview} from './balance-control';
+import {balanceReview,sourceShape} from './balance-control';
 import {canonicalJson} from './review-pack';
 import {rateEvidence,marketFor, reviewJournal} from './eu-market-review';
 import { parseAmountToCents, parseBankStatementCsv, type IntakeResult } from './statement-intake';
@@ -103,8 +103,11 @@ export function prepareStatementReview(request: StatementPrepRequest, generatedA
   const intake = parseBankStatementCsv(csv, { currency: currencyInput, date_order: dateOrder });
   if (intake.transactions.length > MAX_STATEMENT_ROWS) throw httpError(`statement has more than ${MAX_STATEMENT_ROWS} rows`, 413);
   if (intake.transactions.length === 0) {
+    const shape=sourceShape(csv);
+    if(!(shape.valid&&shape.rows.length===1&&typeof request.evidence_csv==='string'&&request.evidence_csv.trim())){
     const reason = intake.warnings[0] || (intake.rejected.length ? `all ${intake.rejected.length} rows were rejected (${intake.rejected[0].reason})` : 'no transactions found');
     throw httpError(`no usable transactions: ${reason}`, 422);
+    }
   }
 
   const rulePack = buildRulePack(jurisdictionInput);

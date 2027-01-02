@@ -1,0 +1,6 @@
+# Host Europe retention
+The persistent timer checks nightly at 03:15 UTC plus up to ten minutes of jitter. It skips unless /var/lib/finbuks has the actual database and private key and /etc/finbuks/retention-approved has been created by the operator after confirming backup, restore and retention policy. No approval file or production data is provisioned by this release. The web preview has no storage access.
+
+Install the unit pair root-owned in /etc/systemd/system and the exact host-store.ts and cleanup.mjs under /opt/finbuks-cleanup/{lib,hosteurope}. Use systemctl daemon-reload and enable --now finbuks-cleanup.timer. Check systemctl list-timers and journalctl -u finbuks-cleanup.service. Stop scheduling with systemctl disable --now finbuks-cleanup.timer. The service runs as finbuks with network blocked and only the private data directory writable. Do not point it at a different store without a new review.
+
+Expiry targets sessions, rate limits and matched pack and input pairs. Conflicts stop the run. Keep unmatched records for investigation. This is not a document purge or backup rotation job. Keep uploads closed.

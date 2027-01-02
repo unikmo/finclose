@@ -10,7 +10,7 @@ type Entry = { transaction_id: string; date: string; amount_cents: number; curre
 type Exception = { code: string; severity: 'HIGH' | 'MEDIUM' | 'LOW'; transaction_id: string | null; message: string; suggested_action: string };
 type PackView = {
   signed_journal_csv?:string;
-  balance?:{balanced:boolean;taxReviewed:boolean;holds:string[];tax_review:string[];sources:string[];proposed_csv:string;review_reference:string;local_references:Record<string,string>};
+  balance?:{controls:{account:string;statement:string;currency:string;minor:string;closing:string;count:string;reference:string}[];balanced:boolean;taxReviewed:boolean;holds:string[];tax_review:string[];sources:string[];proposed_csv:string;review_reference:string;local_references:Record<string,string>};
   error?: string;
   record: { pack_id: string; company_id: string; status: string; version: number; revision: number; expires_at: number; answers?: Record<string, { note: string; document_ids: string[]; confirm_duplicate: boolean }>; signoff?: { by: string; at: number; note: string } };
   pack: {
@@ -301,6 +301,7 @@ export default function PacksPage() {
               <h2>Statement controls</h2><p>{view.balance.balanced?'Balanced':'Held for review'} · {view.balance.taxReviewed?'Tax reference supplied':'Tax evidence missing'}</p>
               <p>{view.balance.holds.slice(0,10).join(' · ')}</p>
               <p>{view.balance.tax_review.join(' · ')}</p>
+              {view.balance.controls.map(c=><p key={c.reference}>{c.account||'Account'} · {c.statement||c.reference} · {c.currency} opening {c.minor}, closing {c.closing}, count {c.count} (minor units)</p>)}
               <p>Review reference {view.balance.review_reference}</p>
               {Object.entries(view.balance.local_references).map(([k,v])=><p key={k}>{k} — {v}</p>)}
               {view.balance.sources.map(u=><a key={u} href={u} rel="noreferrer" target="_blank">Authority source ↗ </a>)}

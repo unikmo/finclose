@@ -18,7 +18,7 @@ type PrepareResponse = {
   record?:{pack_id:string};
   markdown: string;
   entries_csv: string;
-  balance:{balanced:boolean;taxReviewed:boolean;holds:string[];tax_review:string[];proposed_csv:string;links:{id:string;row:number;currency:string;minor:number;date:string}[]};
+  balance:{balanced:boolean;taxReviewed:boolean;holds:string[];tax_review:string[];proposed_csv:string;links:{id:string;row:number;currency:string;minor:number;date:string;account:string;statement:string}[]};
   journal_review_csv?: string;
   pack: {
     status: string;
@@ -182,7 +182,7 @@ export default function PreparePage() {
           <label>Tax review reference<input value={taxRef} onChange={e=>setTaxRef(e.target.value)}/></label>
           <label>Statement and allocation CSV (optional for draft)
           <textarea rows={6} value={evidence} onChange={e=>setEvidence(e.target.value)} placeholder="type,link,currency,minor,closing,count,reference,date,numerator,denominator"/></label>
-          <details><summary>Match rows and payouts</summary><p>Prepare once for IDs. Use one statement row per currency with opening, closing, count, source and closing date. Use the ID for each sale, refund, chargeback, fee, transfer, tax, expense, rounding or payroll allocation. Use signed minor units and unique evidence references. For FX use the base code as link, amount 0 and a dated numerator and denominator. Pair transfers with a common reference prefix before a colon.</p></details>
+          <details><summary>Match rows and payouts</summary><p>Prepare once for IDs. For multiple accounts include account_id and statement_id in the bank CSV and append both columns to evidence. Leave these two fields blank on currency-level FX rows. Use one statement row per account and currency with opening, closing, count, source and closing date. Use the ID for each sale, refund, chargeback, fee, transfer, tax, expense, rounding or payroll allocation. For an empty month provide the statement header, equal balances and count 0. Use signed minor units and unique evidence references. For FX use the base code as link, amount 0 and a dated numerator and denominator. Pair transfers with a common reference prefix before a colon.</p></details>
           <button className="pr-button" type="submit" disabled={busy || !csvText}>{busy ? 'Preparing…' : 'Prepare review pack'}</button>
           <button type="submit" value="save" className="pr-button pr-secondary" disabled={busy||!companyId||!csvText||!evidence}>Save for review</button>
         </form>
@@ -190,7 +190,7 @@ export default function PreparePage() {
         {result?.balance&&<section><h2>{result.balance.balanced?'Statement controls passed':'Statement needs review'}</h2>
         <p>{result.balance.tax_review.join(' · ')}</p>
         <p>{result.balance.holds.slice(0,12).join(' · ')}</p>
-        <details><summary>Statement IDs</summary><pre style={{overflow:'auto'}}>{result.balance.links.map(t=>[t.row,t.id,t.date,t.currency,t.minor].join(',')).join('\n')}</pre></details>
+        <details><summary>Statement IDs</summary><pre style={{overflow:'auto'}}>{result.balance.links.map(t=>[t.row,t.id,t.date,t.currency,t.minor,t.account,t.statement].join(',')).join('\n')}</pre></details>
         {result.balance.proposed_csv&&<button className="pr-button" onClick={()=>download('proposed-journal.csv',result.balance.proposed_csv,'text/csv')}>Download proposed journal</button>}</section>}
 
         {error && <p className="pr-error" role="alert">{error}</p>}
