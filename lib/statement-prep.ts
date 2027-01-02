@@ -17,6 +17,7 @@ export const MAX_STATEMENT_CHARS = 2_000_000;
 export const MAX_STATEMENT_ROWS = 20_000;
 
 export type StatementPrepRequest = {
+  baseline_ref?:unknown;account_changes?:unknown;amendment_ref?:unknown;
   company_name?: unknown;
   jurisdiction?: unknown;
   vat_registered?: unknown;

@@ -3,13 +3,13 @@ import {boundedJsonText,validateStatement} from './strict-statement';
 
 const auth=['account/register','account/login','account/verify','account/verification','account/password-reset'];
 const statement=['review-pack','review-packs'];
-const fields='company_id company_name jurisdiction vat_registered period_start period_end date_order evidence_csv state tax_decision local_evidence csv_text opening_balance closing_balance'.split(' ');
+const fields='baseline_ref account_changes amendment_ref company_id company_name jurisdiction vat_registered period_start period_end date_order evidence_csv state tax_decision local_evidence csv_text opening_balance closing_balance'.split(' ');
 const local='state locality source from to nexus taxability marketplace exemption remittance'.split(' ');
 const clean=(v:unknown)=>typeof v==='string'&&v.length<=4096&&!/[\x00-\x1f\x7f]|%PDF-|data:.*;base64|^JVBERi0|^UEsDB/i.test(v);
 export function validPayload(route:string,body:unknown){
  if(!body||typeof body!=='object'||Array.isArray(body))return false;
  const allowed=auth.includes(route)?['name','email','password','token','code']:statement.includes(route)?fields:
-   route==='review-packs/[packId]'?['company_id','action','transaction_id','note','confirm_duplicate','revision','expected_revision','accept_open_items','pack_hash','category_code','vat_treatment','vat_rate','reason']:[];
+   route==='review-packs/[packId]'?['company_id','action','transaction_id','note','confirm_duplicate','revision','expected_revision','accept_open_items','pack_hash','archive_hash','category_code','vat_treatment','vat_rate','reason']:[];
  for(const [k,v] of Object.entries(body)){
   if(!allowed.includes(k))return false;
   if(k==='local_evidence'){

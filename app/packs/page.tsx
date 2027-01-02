@@ -12,6 +12,7 @@ type PackView = {
   signed_journal_csv?:string;
   balance?:{controls:{account:string;statement:string;currency:string;minor:string;closing:string;count:string;reference:string}[];balanced:boolean;taxReviewed:boolean;holds:string[];tax_review:string[];sources:string[];proposed_csv:string;review_reference:string;local_references:Record<string,string>};
   error?: string;
+  continuity?:{prior:string|null,baseline:string,holds:string[],carried:{origin:string,id:string,code:string,status:string}[]};
   record: { pack_id: string; company_id: string; status: string; version: number; revision: number; expires_at: number; answers?: Record<string, { note: string; document_ids: string[]; confirm_duplicate: boolean }>; signoff?: { by: string; at: number; note: string } };
   pack: {
     pack_hash: string;
@@ -75,6 +76,7 @@ export default function PacksPage() {
   const [list, setList] = useState<PackMeta[]>([]);
   const [docs, setDocs] = useState<Doc[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [receipt,setReceipt]=useState('');
   const [view, setView] = useState<PackView | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -208,6 +210,8 @@ export default function PacksPage() {
         </form>
 
         <h2>Saved packs</h2>
+        <p>Keep your own archive. Retain the bank originals separately. Detailed work covers this and the previous UTC month. Earlier imports are immediately due for export. Download each revision and confirm it by selecting the saved JSON. Unconfirmed exports are held for follow-up. Your browser sends only its checksum. Confirming allows removal after the working window. Request a hold before disputing a close.</p>
+        <p role="status">{receipt}</p>
         {!loaded && <p className="pr-note">Enter the company ID above and choose Load saved packs.</p>}
         {loaded && list.length === 0 && <p className="pr-note">No saved packs for this company yet. Create one above.</p>}
         {list.length > 0 && (
@@ -222,7 +226,19 @@ export default function PacksPage() {
                     <td data-label="Version">{p.version}</td>
                     <td data-label="Status">{PACK_STATUS[p.status] || humanise(p.status)}</td>
                     <td data-label="Ready">{p.readiness_percent}%</td>
-                    <td><button className="pr-button pr-secondary" onClick={() => open(p.pack_id)} aria-label={`Open the pack for ${p.period.start} to ${p.period.end}, version ${p.version}`}>Open</button></td>
+                    <td><button className="pr-button pr-secondary" onClick={() => open(p.pack_id)} aria-label={`Open the pack for ${p.period.start} to ${p.period.end}, version ${p.version}`}>Open</button>
+                      <a href={`/api/review-packs/${p.pack_id}?${q('&format=archive')}`}>Download workpaper</a>
+                      <label>Confirm my archived copy<input type="file" accept=".json" onChange={e=>{
+                        const file=e.target.files?.[0];if(!file)return;
+                        setReceipt('');
+                        void run(async()=>{
+                          if(file.size>32000000)throw Error('Select the exported Finbuks JSON file.');
+                          const bytes=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+                          const archive_hash=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
+                          await post('/api/review-packs/'+p.pack_id,{action:'confirm_archive',archive_hash});
+                          setReceipt('Archive confirmed for '+p.period.end+' version '+p.version);
+                        });
+                      }}/></label></td>
                   </tr>
                 ))}
               </tbody>
@@ -299,6 +315,9 @@ export default function PacksPage() {
             )}
 
             {view.balance&&<section>
+              {view.continuity&&<section><h2>Previous month</h2>
+               <p>{view.continuity.holds.join(' / ')||(view.continuity.prior?'Matched to the signed prior close':'Opening reference '+view.continuity.baseline)}</p>
+               {view.continuity.carried.map((item,i)=><p key={i}>{item.origin} / {item.id} — {item.code} ({item.status}). Review only, no new posting.</p>)}</section>}
               <h2>Statement controls</h2><p>{view.balance.balanced?'Balanced':'Held for review'} · {view.balance.taxReviewed?'Tax reference supplied':'Tax evidence missing'}</p>
               <p>{view.balance.holds.slice(0,10).join(' · ')}</p>
               <p>{view.balance.tax_review.join(' · ')}</p>
@@ -378,7 +397,7 @@ function CorrectionRow({ entry, saved, options, disabled, onCorrect }: { entry: 
 
 function SignOff({ pack, disabled, onSign }: { pack: PackView; disabled: boolean; onSign: (p: Record<string, unknown>) => void }) {
   const [note, setNote] = useState('');
-  const ready = pack.pack.summary.accountant_ready;
+  const ready = pack.pack.summary.accountant_ready && !pack.continuity?.carried.length;
   return (
     <div className="pr-callout pr-signoff">
       <p><strong>Accountant sign-off.</strong> This records who accepted this exact version (code {pack.pack.pack_hash.slice(0, 12)}) and locks it. It posts nothing.</p>

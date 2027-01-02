@@ -272,20 +272,38 @@ export function cleanExpiredHostRows(now=Date.now(),controls?:RetentionControls)
  for(const [id,row] of Object.entries(rates)){
   if(due(row.expires_at)){delete rates[id];totals.limits++}
  }
+ const current=new Date(now);
+ const cutoff=new Date(Date.UTC(current.getUTCFullYear(),current.getUTCMonth()-1,1)).toISOString().slice(0,10);
+ const points:Row=root.finclose_prod_close_points||{},receipts:Row=root.finclose_archive_receipts||{};
+ let compactChanges=false,pending=0;
  const packs:Row=root.finclose_prod_review_packs||{},inputs:Row=root.finclose_prod_review_pack_inputs||{};
  for(const [id,row] of Object.entries(packs)){
   const input=inputs[id];
   if(!input||row.pack_id!==id||input.pack_id!==id||!row.company_id||row.company_id!==input.company_id)continue;
-  const closed=closing.has(row.created_by)&&row.company_id==='csv_'+row.created_by&&row.organization_id==='csvorg_'+row.created_by&&row.status!=='SIGNED_OFF';
-  if((!closed&&!due(row.expires_at))||row.expires_at!==input.expires_at)continue;
+  const closed=closing.has(row.created_by)&&row.company_id==='csv_'+row.created_by&&row.organization_id==='csvorg_'+row.created_by;
+  const old=typeof row.period?.end==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.period.end)&&row.period.end<cutoff;
+  if(row.expires_at!==input.expires_at||(!closed&&!old&&!due(row.expires_at)))continue;
   if(controls){
-   if(!['OPEN','SUPERSEDED','SIGNED_OFF'].includes(row.status))continue;
-   if(!closed&&(row.status==='SIGNED_OFF'?!due(row.signoff?.at,365):!due(row.created_at,90)))continue;
-   if((controls.extensions[id]||0)>now)continue;
+   if(!['OPEN','SUPERSEDED','SIGNED_OFF'].includes(row.status)||(controls.extensions[id]||0)>now)continue;
+   if(!closed&&!old&&(row.status==='SIGNED_OFF'?!due(row.signoff?.at,365):!due(row.created_at,90)))continue;
   }
+  const point=points[id],receipt=receipts[id];
+  if(row.close){
+   if(!closed&&(!receipt||receipt.revision!==row.revision||receipt.company_id!==row.company_id||
+      !/^[a-f0-9]{64}$/.test(receipt.hash)||!due(receipt.confirmed_at))){pending++;continue;}
+   if(row.status==='SIGNED_OFF'&&(!point||point.company_id!==row.company_id||point.pack_id!==id||
+     point.revision!==row.revision||point.signoff_hash!==row.signoff?.pack_hash||point.source!==row.close.source))continue;
+  }
+  if(receipt?.company_id===row.company_id)delete receipts[id];
   delete packs[id];delete inputs[id];totals.packs++;
  }
- if(totals.packs||totals.limits)db.save('docs',docs.version,root);
+ for(const [id,p] of Object.entries(points)){
+  if(p.pack_id===id&&p.status==='SIGNED_OFF'&&due(p.signed_at,365)&&due(p.expires_at)&&!packs[id]&&!((controls?.extensions[id]||0)>now)){
+   delete points[id];compactChanges=true;
+  }
+ }
+ if(pending)console.warn('Finbuks pending export review count',pending);
+ if(compactChanges||totals.packs||totals.limits)db.save('docs',docs.version,root);
  if(changed)db.save('tree',state.version,data);
  return totals;
 }

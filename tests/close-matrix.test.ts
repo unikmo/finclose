@@ -26,7 +26,7 @@ function fixture(code:string){
  'fx,'+base+','+foreign+',0,,,rate-1,'+date+',3,2',
  ...[['sale',10000],['fee',-300],['refund',-250],['chargeback',-150]].map(([kind,value])=>[kind,a,base,value,'','',kind+'-ref',date,'',''].join(',')),
  'fee,'+b+','+foreign+',-100,,,fee-2,'+date+',,'].join('\n');
- return {...req,evidence_csv};
+ return {...req,evidence_csv,baseline_ref:'opening-bank-2026'};
 }
 for(const code of codes)test(code+' statement to controlled journal and approval',async()=>{
  const request=fixture(code),store=new InMemoryPackStore();

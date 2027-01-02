@@ -62,7 +62,7 @@ export default function PrivacyPage() {
 
         <section>
           <h2>6. Retention</h2>
-          <p>Our CSV release policy keeps draft statements and supporting evidence for 90 days, with documented extensions. Signed packs are kept for 365 days from sign-off and audit events for 365 days from creation. Closed-account profile data is scheduled for deletion after 30 days, subject to export requests, shared records and retention duties. Encrypted backups rotate after 30 days. Legal holds and pending exports suspend deletion.</p><p>Export your packs before expiry and keep your original records for the period required in your jurisdiction. Finbuks prepares records for review and does not serve as a statutory archive.</p>
+          <p>The CSV workspace covers the current and previous UTC calendar months. Drafts have a 90-day maximum unless preservation is required. Download each revision and confirm your saved copy. Older signed months keep a compact balance checkpoint for 365 days from sign-off. Audit events expire after 365 days. Pending exports, unresolved corrections and legal holds can delay removal. Closed-account profile data is scheduled for deletion after 30 days, subject to export requests, shared records and retention duties. Encrypted backups rotate after 30 days. Legal holds and pending exports suspend deletion.</p><p>Export your packs before expiry and keep your original records for the period required in your jurisdiction. Finbuks prepares records for review and does not serve as a statutory archive.</p>
         </section>
 
         <section>

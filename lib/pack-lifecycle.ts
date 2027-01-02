@@ -1,3 +1,4 @@
+import {continuity,startClose,freezeClose,type Continuity} from './month-continuity';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { buildRulePack, learnFromCorrection, type VatTreatment } from './categorisation-engine';
@@ -71,7 +72,7 @@ async function extrasFor(store: PackStore, record: PackRecord): Promise<PrepExtr
   return { learned_rules: await store.learnedRules(record.company_id), document_links, dismissed_duplicates: dismissed, overrides };
 }
 
-export type LoadedPack = { record: PackRecord; result: StatementPrepResult };
+export type LoadedPack = { continuity?:Continuity; record: PackRecord; result: StatementPrepResult };
 
 async function load(store: PackStore, packId: string, companyId: string): Promise<{ record: PackRecord; request: StatementPrepRequest }> {
   const hit = await store.get(packId);
@@ -89,7 +90,8 @@ export async function createPack(store: PackStore, args: { company_id: string; o
   const blob = packInput(args.request);
   const now = Date.now();
   const draft = prepareStatementReview(args.request, now, { learned_rules: await store.learnedRules(args.company_id) });
-  const existing = (await store.listByCompany(args.company_id)).filter(r => r.period.start === draft.pack.period.start && r.period.end === draft.pack.period.end);
+  const history=await (store.history?.(args.company_id)??store.listByCompany(args.company_id));
+  const existing = history.filter(r => r.period.start === draft.pack.period.start && r.period.end === draft.pack.period.end);
   const record: PackRecord = {
     pack_id: newPackId(),
     company_id: args.company_id,
@@ -107,9 +109,10 @@ export async function createPack(store: PackStore, args: { company_id: string; o
     created_at: now,
     expires_at: expiryFrom(now, retentionPolicy().open_pack_days)
   };
+  if(args.request.evidence_csv!==undefined||process.env.FINCLOSE_RUNTIME_MODE==='PRODUCTION')startClose(record,args.request,draft,history);
   pushEvents(record, event('PACK_CREATED', args.actor, { version: record.version, pack_hash: record.pack_hash }));
   await store.insert(record, blob);
-  for (const old of existing.filter(r => r.status === 'OPEN')) {
+  for (const old of existing.filter(r => !r.compact&&(r.status === 'OPEN'||(record.close&&r.status==='SIGNED_OFF')))) {
     const next: PackRecord = { ...old, status: 'SUPERSEDED', revision: old.revision + 1 };
     pushEvents(next, event('PACK_SUPERSEDED', args.actor, { by: record.pack_id }));
     try {
@@ -118,17 +121,22 @@ export async function createPack(store: PackStore, args: { company_id: string; o
       // a concurrent edit keeps it OPEN; harmless
     }
   }
-  return { record, result: draft };
+  return { record, result: draft,continuity:record.close?await continuity(store,record,args.request,draft):undefined };
 }
 
 export async function getPack(store: PackStore, packId: string, companyId: string): Promise<LoadedPack> {
   const { record, request } = await load(store, packId, companyId);
-  return { record, result: await rebuild(store, record, request) };
+  const result=await rebuild(store,record,request);
+  const chain=record.close||process.env.FINCLOSE_RUNTIME_MODE==='PRODUCTION'?await continuity(store,record,request,result):undefined;
+  if(chain?.holds.length){
+    result.balance.holds.push(...chain.holds);result.balance.balanced=false;result.balance.proposed_csv='';
+  }
+  return {record,result,continuity:chain};
 }
 
 export async function listPacks(store: PackStore, companyId: string): Promise<PackRecord[]> {
   const now = Date.now();
-  return (await store.listByCompany(companyId)).filter(r => r.expires_at >= now);
+  return (await store.listByCompany(companyId)).filter(r => r.expires_at >= now||!!r.close);
 }
 
 function transactionIds(request: StatementPrepRequest): Set<string> {
@@ -227,22 +235,25 @@ export async function signOffPack(
     if(!result.balance.balanced||!result.balance.taxReviewed)throw httpError('Statement controls and tax evidence are required',409);
     if(record.created_by===actor.user_id)throw httpError('A separate approver is required',403);
   }
+  const chain=record.close||process.env.FINCLOSE_RUNTIME_MODE==='PRODUCTION'?await continuity(store,record,request,result):undefined;
+  if(chain?.holds.length)throw httpError(chain.holds.join(' / '),409);
   const hasHigh = result.pack.exceptions.some(e => e.severity === 'HIGH');
   if (hasHigh) throw httpError('a HIGH exception is still open; resolve it before sign-off', 409);
   const acceptOpen = input.accept_open_items === true;
   const note = String(input.note || '').trim().slice(0, 1000);
-  if (!result.pack.summary.accountant_ready) {
+  if (!result.pack.summary.accountant_ready||chain?.carried.length) {
     if (!acceptOpen) throw httpError('the pack is not accountant-ready; resolve the open items or sign off with accept_open_items and a note', 409);
     if (note.length < 10) throw httpError('give a note of at least 10 characters explaining why open items are accepted', 400);
   }
   const expected = record.revision;
   const at = Date.now();
   const keepUntil = Math.max(record.expires_at, expiryFrom(at, retentionPolicy().signed_off_pack_days)); // sign-off only ever lengthens retention
-  const next: PackRecord = { ...record, status: 'SIGNED_OFF', revision: expected + 1, expires_at: keepUntil, signoff: { by: actor.user_id, at, pack_hash: result.pack.pack_hash, note, accepted_open_items: acceptOpen && !result.pack.summary.accountant_ready } };
+  const next: PackRecord = { ...record, status: 'SIGNED_OFF', revision: expected + 1, expires_at: keepUntil, signoff: { by: actor.user_id, at, pack_hash: result.pack.pack_hash, note, accepted_open_items: acceptOpen && (!result.pack.summary.accountant_ready||!!chain?.carried.length) } };
+  freezeClose(next,result);
   pushEvents(next, event('SIGNED_OFF', actor, { pack_hash: result.pack.pack_hash, accepted_open_items: next.signoff!.accepted_open_items }));
   await store.update(next, expected);
   if (docStore) await keepDocumentsUntil(docStore, Object.values(next.answers).flatMap(a => a.document_ids), keepUntil);
-  return { record: next, result };
+  return { record: next, result,continuity:chain };
 }
 
 export async function deletePack(store: PackStore, packId: string, companyId: string): Promise<void> {
@@ -251,7 +262,8 @@ export async function deletePack(store: PackStore, packId: string, companyId: st
   await store.delete(packId);
 }
 
-export function approvedJournal({record,result}:LoadedPack){
+export function approvedJournal({record,result,continuity:chain}:LoadedPack){
+ if(record.close&&(!record.close.verified||!chain||chain.holds.length))throw httpError('Stale or unverified close',409);
  if(record.status!=='SIGNED_OFF'||!record.signoff||record.signoff.by===record.created_by||
    record.signoff.pack_hash!==result.pack.pack_hash||!result.balance.balanced||!result.balance.taxReviewed||
    !result.balance.proposed_csv)throw httpError('No verified signed journal for this revision',409);

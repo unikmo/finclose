@@ -64,7 +64,9 @@ export function productionCertified(){
   }
   const secret=readFileSync(root+'/key');
   if(secret.length!==32)return false;
-  const policy=digest(read('retention-policy.json'));
+  const bytes=read('retention-policy.json'),policy=digest(bytes);
+  const rules=JSON.parse(bytes.toString());
+  if(rules.version!==2||rules.detailMonthsUTC!==2||rules.checkpointDays!==365||rules.draftMaxDays!==90||rules.closedDays!==30||rules.auditDays!==365||rules.backupDays!==30)return false;
   const current=retentionPolicy();
   if(current.open_pack_days!==90||current.signed_off_pack_days!==365||current.document_days!==90)return false;
   if(read('retention-approved').toString().trim()!==policy)return false;

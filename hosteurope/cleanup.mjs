@@ -9,6 +9,8 @@ function read(name){
 }
 let controls;
 if(process.env.FINBUKS_PRIVATE_ROOT==='/var/lib/finbuks'){
+ const policy=JSON.parse(read('retention-policy.json'));
+ if(policy.version!==2||policy.detailMonthsUTC!==2||policy.checkpointDays!==365)throw Error('policy mismatch');
  const hash=createHash('sha256').update(read('retention-policy.json')).digest('hex');
  if(hash!==read('retention-approved').toString().trim())throw Error('retention decision missing');
  controls=JSON.parse(read('retention-controls.json'));

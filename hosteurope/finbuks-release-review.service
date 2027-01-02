@@ -1,0 +1,15 @@
+[Unit]
+Description=Check Finbuks release evidence renewal deadline
+[Service]
+Type=oneshot
+User=finbuks
+Group=finbuks
+ExecStart=/usr/bin/node /opt/finbuks-cleanup/release-review.mjs
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+InaccessiblePaths=/var/lib/finbuks
+NoNewPrivileges=yes
+MemoryMax=96M
+CPUQuota=10%

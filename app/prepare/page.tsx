@@ -63,6 +63,7 @@ export default function PreparePage() {
   useEffect(()=>{void fetch('/api/account/session',{cache:'no-store'}).then(r=>r.json()).then(v=>{if(v.authenticated&&v.company_id)setCompanyId(old=>old||v.company_id)}).catch(()=>{})},[]);
   const [evidence,setEvidence]=useState('');
   const [state,setState]=useState('');
+  const [baseline,setBaseline]=useState(''),[changes,setChanges]=useState(''),[amendment,setAmendment]=useState('');
   const [taxRef,setTaxRef]=useState('');
   const [local,setLocal]=useState<Record<string,string>>({});
   const [jurisdiction, setJurisdiction] = useState('EE');
@@ -106,6 +107,7 @@ export default function PreparePage() {
           period_start: periodStart,
           period_end: periodEnd,
           date_order: dateOrder,
+          baseline_ref:baseline,account_changes:changes,amendment_ref:amendment,
           evidence_csv:evidence,state,tax_decision:taxRef,local_evidence:jurisdiction==='US'?{...local,state}:null,
           csv_text: csvText
         })
@@ -134,7 +136,7 @@ export default function PreparePage() {
 
       <section className="pr-body">
         <h1>Prepare your books for the accountant</h1>
-        <p>Use plain UTF-8 CSV. Reconcile each account separately and supply evidence for exchange rates and payout differences. Export your review records before expiry and keep the original statements for your accountant.</p>
+        <p>Use plain UTF-8 CSV. Reconcile each account separately and supply evidence for exchange rates and payout differences. Use Saved packs to download and confirm your copy. Detailed work covers the current and previous UTC months. Older imports require prompt export. Keep your own archive and keep the original statements for your accountant.</p>
         <p className="pr-lead">
           Preview a CSV without saving. Choose Save for review to store a version for a separate approver. Nothing is posted.
         </p>
@@ -181,6 +183,9 @@ export default function PreparePage() {
           </label>
           {jurisdiction==='US'&&<><label>State or district<select value={state} onChange={e=>{setState(e.target.value);setLocal({});setResult(null)}}><option value="">Select state</option>{Object.entries(states).map(([id,s])=><option key={id} value={id}>{s.name}</option>)}</select></label>
           {['locality','source','from','to','nexus','taxability','marketplace','exemption','remittance'].map(k=><label key={k}>Local evidence · {k}<input value={local[k]||''} onChange={e=>setLocal({...local,[k]:e.target.value})}/></label>)}</>}
+          <label>Opening evidence for a first or missing month<input value={baseline} onChange={e=>setBaseline(e.target.value)} placeholder="Bank reference, e.g. opening-2026-01"/></label>
+          <label>Account changes and evidence<input value={changes} onChange={e=>setChanges(e.target.value)} placeholder="open EUR/wise bank-123; close EUR/old bank-456"/></label>
+          <label>Amendment reference if reopening<input value={amendment} onChange={e=>setAmendment(e.target.value)}/></label>
           <label>Tax review reference<input value={taxRef} onChange={e=>setTaxRef(e.target.value)}/></label>
           <label>Statement and allocation CSV (optional for draft)
           <textarea rows={6} value={evidence} onChange={e=>setEvidence(e.target.value)} placeholder="type,link,currency,minor,closing,count,reference,date,numerator,denominator"/></label>

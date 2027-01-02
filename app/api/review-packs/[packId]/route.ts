@@ -1,3 +1,4 @@
+import {archive,confirmArchive} from '../../../../lib/customer-archive';
 import {productionGuard} from '../../../../lib/production-guard';
 import {approvedJournal} from '../../../../lib/pack-lifecycle';
 import { NextRequest, NextResponse } from 'next/server';
@@ -28,6 +29,7 @@ async function view(loaded: LoadedPack) {
   const vat = summariseVat(loaded.result.pack);
   const branding = await brandingForOrganization(loaded.record.organization_id).catch(() => null);
   return {
+    continuity:loaded.continuity,
     signed_journal_csv: loaded.record.status==='SIGNED_OFF'&&loaded.result.balance.balanced&&loaded.result.balance.taxReviewed&&loaded.record.signoff?.pack_hash===loaded.result.pack.pack_hash&&loaded.record.signoff.by!==loaded.record.created_by ? approvedJournal(loaded):undefined,
     record: loaded.record,
     ...loaded.result,
@@ -50,7 +52,12 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   if(denied)return denied;
   try {
     const caller = await authorisePackCall(req, req.nextUrl.searchParams.get('company_id'), 'VIEWER');
+    if(req.nextUrl.searchParams.get('format')==='archive'){
+      const a=await archive(await packStore(),ctx.params.packId,caller.company_id);
+      return new NextResponse(a.data,{headers:{...NO_STORE,'Content-Type':'application/json','Content-Disposition':'attachment; filename="finbuks-'+a.record.pack_id+'-r'+a.record.revision+'.json"'}});
+    }
     const loaded = await getPack(await packStore(), ctx.params.packId, caller.company_id);
+    if(loaded.continuity?.holds.length&&req.nextUrl.searchParams.has('format'))throw httpError('Resolve prior-period holds before exporting',409);
     if(req.nextUrl.searchParams.get('format')==='approved_csv'){
       return new NextResponse(approvedJournal(loaded),{headers:{...NO_STORE,'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="approved-journal.csv"'}});
     }
@@ -78,9 +85,13 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   try {
     const body = await readJsonBody(req, 20_000);
     const action = String(body.action || '');
-    if (!['answer', 'correct', 'sign_off'].includes(action)) throw httpError("action must be 'answer', 'correct' or 'sign_off'", 400);
+    if (!['confirm_archive','answer', 'correct', 'sign_off'].includes(action)) throw httpError("action must be 'answer', 'correct' or 'sign_off'", 400);
     const caller = await authorisePackCall(req, body.company_id, action === 'sign_off' ? 'APPROVER' : 'ACCOUNTANT');
     const store = await packStore();
+    if(action==='confirm_archive'){
+      await confirmArchive(store,ctx.params.packId,caller.company_id,body.archive_hash);
+      return NextResponse.json({confirmed:true},{headers:NO_STORE});
+    }
     const actor = { user_id: caller.user_id };
     let loaded: LoadedPack;
     if (action === 'answer') loaded = await recordOwnerAnswer(store, ctx.params.packId, caller.company_id, actor, body, await documentStore());

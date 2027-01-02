@@ -13,6 +13,8 @@ export type OwnerAnswer = { transaction_id: string; document_ids: string[]; note
 export type Correction = { transaction_id: string; category_code: string; vat_treatment: VatTreatment; vat_rate?: number; remember: boolean; corrected_by: string; corrected_at: number };
 
 export type PackRecord = {
+  compact?:string;
+  close?: import('./month-continuity').ClosePoint;
   pack_id: string;
   company_id: string;
   organization_id: string;
@@ -32,6 +34,8 @@ export type PackRecord = {
 };
 
 export interface PackStore {
+  history?(company:string):Promise<PackRecord[]>;
+  confirmArchive?(record:PackRecord,hash:string):Promise<void>;
   insert(record: PackRecord, inputGzipBase64: string): Promise<void>;
   get(packId: string): Promise<{ record: PackRecord; input: string } | null>;
   update(record: PackRecord, expectedRevision: number): Promise<void>; // throws status 409 on a stale revision
