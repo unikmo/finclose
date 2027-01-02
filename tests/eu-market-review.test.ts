@@ -10,6 +10,8 @@ for(const [code,rate] of Object.entries(rates)){
  const market=markets[code as keyof typeof markets];
  test(code+' national standard comparison and scope stops',()=>{
   assert.equal(normaliseJurisdiction(code),code);
+  assert.equal(standardVatRate(normaliseJurisdiction(code),'2026-09-31'),null);
+  assert.equal(standardVatRate(normaliseJurisdiction(code),'2027-02-01'),null);
   assert.equal(standardVatRate(normaliseJurisdiction(code),market.from),rate);
   assert.ok(market.sources.every(url=>url.startsWith('https://')));
   const sale={id:'sale',currency:market.currency,net:10000,collected:100*rate,date:'2026-10-12',invoice:'invoice-1',

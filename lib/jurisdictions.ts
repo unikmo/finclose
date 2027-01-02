@@ -72,7 +72,7 @@ export function isKnownJurisdiction(input: unknown): boolean {
 
 export function standardVatRate(code: JurisdictionCode, isoDate: string): number | null {
   const profile = marketFor(code);
-  if (profile && isoDate>profile.through) return null;
+  if (profile && (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate) || !Number.isFinite(Date.parse(isoDate)) || new Date(isoDate).toISOString().slice(0,10)!==isoDate || isoDate>profile.through)) return null;
   let rate: number | null = null;
   for (const step of JURISDICTIONS[code].standard_rates) if (isoDate >= step.from) rate = step.rate;
   return rate;
