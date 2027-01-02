@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { statusFor } from '../../../lib/finclose-backend';
 import { authorisePackCall, httpError, packStore, readJsonBody } from '../../../lib/pack-route-support';
@@ -26,6 +27,8 @@ function slotsFor(map: AccountMap, jurisdiction: string) {
 const jurisdictionOf = (value: unknown) => normaliseJurisdiction(value || 'EE');
 
 export async function GET(req: NextRequest) {
+  const denied=await productionGuard('company-accounts',req);
+  if(denied)return denied;
   try {
     const caller = await authorisePackCall(req, req.nextUrl.searchParams.get('company_id'), 'VIEWER');
     const jurisdiction = jurisdictionOf(req.nextUrl.searchParams.get('jurisdiction'));
@@ -41,6 +44,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
+  const denied=await productionGuard('company-accounts',req);
+  if(denied)return denied;
   try {
     const body = await readJsonBody(req, 120_000);
     const caller = await authorisePackCall(req, body.company_id, 'ADMIN');
@@ -56,6 +61,8 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const denied=await productionGuard('company-accounts',req);
+  if(denied)return denied;
   try {
     const caller = await authorisePackCall(req, req.nextUrl.searchParams.get('company_id'), 'ADMIN');
     await (await packStore()).setAccountOverrides(caller.company_id, null);

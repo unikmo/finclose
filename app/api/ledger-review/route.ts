@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { statusFor } from '../../../lib/finclose-backend';
 import { authorisePackCall, connectionStore, httpError, readJsonBody } from '../../../lib/pack-route-support';
@@ -33,6 +34,8 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 //
 // A company is counted for its partner only after the read succeeded (see lib/activation.ts).
 export async function POST(req: NextRequest) {
+  const denied=await productionGuard('ledger-review',req);
+  if(denied)return denied;
   try {
     const body = await readJsonBody(req, 20_000);
     const provider = String(body.provider || '');

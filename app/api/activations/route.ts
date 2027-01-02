@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { statusFor } from '../../../lib/finclose-backend';
 import { httpError } from '../../../lib/pack-route-support';
@@ -14,6 +15,8 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 // GET ?partner_id=&issue_code=1   with the operator bearer token (same token as the scheduled jobs)
 //   -> issues the partner code for that partner id. Operator only.
 export async function GET(req: NextRequest) {
+  const denied=await productionGuard('activations',req);
+  if(denied)return denied;
   try {
     checkRateLimit(`activations:${clientIp(req.headers)}`, 30, 60_000);
     const url = new URL(req.url);

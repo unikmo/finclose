@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../lib/production-guard';
 import {validateStatement} from '../../../lib/strict-statement';
 import {isRealDataMode} from '../../../lib/runtime-mode';
 import { NextRequest, NextResponse } from 'next/server';
@@ -13,6 +14,8 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 // GET  /api/review-packs?company_id=...  -- list saved packs (metadata only, no statement text).
 // Nothing is approved or posted. See lib/pack-lifecycle.ts for the lifecycle.
 export async function POST(req: NextRequest) {
+  const denied=await productionGuard('review-packs',req);
+  if(denied)return denied;
   try {
     const body = await readJsonBody(req, MAX_STATEMENT_CHARS);
     const caller = await authorisePackCall(req, body.company_id, 'ACCOUNTANT', 20);
@@ -26,6 +29,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
+  const denied=await productionGuard('review-packs',req);
+  if(denied)return denied;
   try {
     const caller = await authorisePackCall(req, req.nextUrl.searchParams.get('company_id'), 'VIEWER');
     const packs = await listPacks(await packStore(), caller.company_id);

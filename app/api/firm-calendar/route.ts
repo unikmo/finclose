@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { statusFor } from '../../../lib/finclose-backend';
 import { httpError, packStore, readJsonBody } from '../../../lib/pack-route-support';
@@ -24,6 +25,8 @@ async function visibleClients(firmId: string, userId: string, role: string): Pro
 }
 
 export async function GET(req: NextRequest) {
+  const denied=await productionGuard('firm-calendar',req);
+  if(denied)return denied;
   try {
     const caller = await firmCaller(req, req.nextUrl.searchParams.get('firm_id'), 'REVIEWER');
     const horizon = Math.min(Math.max(Number(req.nextUrl.searchParams.get('horizon_days')) || 45, 7), 180);
@@ -80,6 +83,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const denied=await productionGuard('firm-calendar',req);
+  if(denied)return denied;
   try {
     const body = await readJsonBody(req, 2_000);
     const caller = await firmCaller(req, body.firm_id, 'MANAGER');

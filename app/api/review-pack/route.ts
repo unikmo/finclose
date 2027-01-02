@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateRequest } from '../../../lib/managed-auth';
 import {authoriseIdentity} from '../../../lib/pack-route-support';
@@ -25,6 +26,8 @@ function httpError(message: string, status: number) {
 //   FINCLOSE_STATEMENT_PREP_ENABLED=true
 // and the caller must then name a company they hold ACCOUNTANT access to.
 export async function POST(req: NextRequest) {
+  const denied=await productionGuard('review-pack',req);
+  if(denied)return denied;
   try {
     const auth = await authenticateRequest(req);
     const declared = Number(req.headers.get('content-length') || 0);

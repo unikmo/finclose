@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { acceptLead, normalizeLead } from '../../../lib/lead-intake';
 
@@ -16,6 +17,8 @@ function isSameOrigin(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const denied=await productionGuard('leads',req);
+  if(denied)return denied;
   if (!isSameOrigin(req)) return NextResponse.json({ error: 'Request origin is not allowed.' }, { status: 403 });
   const raw = await req.text();
   if (raw.length > 4000) return NextResponse.json({ error: 'Request is too large.' }, { status: 413 });

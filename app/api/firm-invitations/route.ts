@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { statusFor } from '../../../lib/finclose-backend';
 import { httpError, readJsonBody } from '../../../lib/pack-route-support';
@@ -15,6 +16,8 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 //   PUT    { token }                                  (any signed-in user) accept
 //   DELETE { firm_id, invitation_id }                 (MANAGER) withdraw
 export async function GET(req: NextRequest) {
+  const denied=await productionGuard('firm-invitations',req);
+  if(denied)return denied;
   try {
     const caller = await firmCaller(req, req.nextUrl.searchParams.get('firm_id'), 'MANAGER');
     const list = (await (await partnerStore()).listInvitations(caller.firm_id)).map(({ token_hash: _h, ...safe }) => safe);
@@ -25,6 +28,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const denied=await productionGuard('firm-invitations',req);
+  if(denied)return denied;
   try {
     const body = await readJsonBody(req, 2_000);
     const caller = await firmCaller(req, body.firm_id, 'MANAGER');
@@ -39,6 +44,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
+  const denied=await productionGuard('firm-invitations',req);
+  if(denied)return denied;
   try {
     const body = await readJsonBody(req, 2_000);
     const user = await signedInCustomer(req);
@@ -50,6 +57,8 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const denied=await productionGuard('firm-invitations',req);
+  if(denied)return denied;
   try {
     const body = await readJsonBody(req, 2_000);
     const caller = await firmCaller(req, body.firm_id, 'MANAGER');

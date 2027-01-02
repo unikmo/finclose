@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { realtimeDatabase, storageBucket } from '../../../lib/finclose-backend';
 import { getPilotReleaseEvidenceStatus } from '../../../lib/pilot-release-gate';
@@ -14,6 +15,8 @@ import { getLatestPilotCertification } from '../../../lib/pilot-certification';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
+  const denied=await productionGuard('health',req);
+  if(denied)return denied;
   const readiness = runtimeReadiness();
   const configured = readiness.storage_ready;
   const deep = req.nextUrl.searchParams.get('deep') === '1';

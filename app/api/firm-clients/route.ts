@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { statusFor } from '../../../lib/finclose-backend';
 import { httpError, readJsonBody } from '../../../lib/pack-route-support';
@@ -15,6 +16,8 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 //   POST { firm_id, action: 'revoke',   organization_id }             (either side)
 //   POST { firm_id, action: 'assign' | 'unassign', organization_id, user_id }   (MANAGER)
 export async function POST(req: NextRequest) {
+  const denied=await productionGuard('firm-clients',req);
+  if(denied)return denied;
   try {
     const body = await readJsonBody(req, 2_000);
     const action = String(body.action || '');

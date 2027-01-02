@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { statusFor } from '../../../../lib/finclose-backend';
 import { authorisePackCall, documentStore, httpError, readJsonBody } from '../../../../lib/pack-route-support';
@@ -31,6 +32,8 @@ async function tryRead(documentId: string, companyId: string) {
 }
 
 export async function GET(req: NextRequest) {
+  const denied=await productionGuard('review-packs/documents',req);
+  if(denied)return denied;
   try {
     const caller = await authorisePackCall(req, req.nextUrl.searchParams.get('company_id'), 'VIEWER');
     const list = await (await documentStore()).listByCompany(caller.company_id);
@@ -41,6 +44,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const denied=await productionGuard('review-packs/documents',req);
+  if(denied)return denied;
   try {
     const declared = Number(req.headers.get('content-length') || 0);
     if (declared > FINANCIAL_UPLOAD_SECURITY.max_bytes + 100_000) throw httpError('file exceeds the 25 MB upload limit', 413);
@@ -62,6 +67,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
+  const denied=await productionGuard('review-packs/documents',req);
+  if(denied)return denied;
   try {
     const body = await readJsonBody(req, 5_000);
     if (body.action === 'scan') {

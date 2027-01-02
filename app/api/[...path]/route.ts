@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { COUNTRIES, buildTemplate, getCountry, initializeCompany, listCompanies, realtimeDatabase, saveDataChunk, saveInitialization, statusFor, storageBucket } from '../../../lib/finclose-backend';
 import { getServiceDeployment, publicServiceCatalog, saveServiceConfiguration, saveServiceSource, selectServiceConnector, startServiceDeployment } from '../../../lib/service-deployments';
@@ -60,6 +61,8 @@ async function authorizedInitialization(req: NextRequest, initializationId: stri
 }
 
 export async function GET(req: NextRequest, { params }: { params: { path?: string[] } }) {
+  const denied=await productionGuard('[...path]',req);
+  if(denied)return denied;
   try {
     const p = segments(params);
 
@@ -230,6 +233,8 @@ export async function GET(req: NextRequest, { params }: { params: { path?: strin
 }
 
 export async function POST(req: NextRequest, { params }: { params: { path?: string[] } }) {
+  const denied=await productionGuard('[...path]',req);
+  if(denied)return denied;
   try {
     const p = segments(params);
 

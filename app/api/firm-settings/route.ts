@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { statusFor } from '../../../lib/finclose-backend';
 import { httpError, readJsonBody } from '../../../lib/pack-route-support';
@@ -14,6 +15,8 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 //   PUT { firm_id, resource: 'plan'|'branding'|'settings', ...fields }
 // Usage is a statement of how many clients were active and what that costs at the plan's price. No money is collected.
 export async function GET(req: NextRequest) {
+  const denied=await productionGuard('firm-settings',req);
+  if(denied)return denied;
   try {
     const p = req.nextUrl.searchParams;
     const resource = String(p.get('resource') || '');
@@ -42,6 +45,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
+  const denied=await productionGuard('firm-settings',req);
+  if(denied)return denied;
   try {
     const body = await readJsonBody(req, 3_000);
     const caller = await firmCaller(req, body.firm_id, 'PARTNER');

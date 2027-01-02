@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { assertLabToken, statusFor } from '../../../lib/finclose-backend';
 import { getLatestReleaseBoundPilotCertification, runReleaseBoundPilotCertification } from '../../../lib/pilot-certification-release';
@@ -7,6 +8,8 @@ import { runtimeMode } from '../../../lib/runtime-mode';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
+  const denied=await productionGuard('pilot-certification',req);
+  if(denied)return denied;
   try {
     assertLabToken(req);
     const report = await getLatestReleaseBoundPilotCertification();
@@ -17,6 +20,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const denied=await productionGuard('pilot-certification',req);
+  if(denied)return denied;
   try {
     assertLabToken(req);
     if (runtimeMode() !== 'LAB') {

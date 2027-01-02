@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../../lib/production-guard';
 import {approvedJournal} from '../../../../lib/pack-lifecycle';
 import { NextRequest, NextResponse } from 'next/server';
 import { statusFor } from '../../../../lib/finclose-backend';
@@ -45,6 +46,8 @@ async function view(loaded: LoadedPack) {
 }
 
 export async function GET(req: NextRequest, ctx: Ctx) {
+  const denied=await productionGuard('review-packs/[packId]',req);
+  if(denied)return denied;
   try {
     const caller = await authorisePackCall(req, req.nextUrl.searchParams.get('company_id'), 'VIEWER');
     const loaded = await getPack(await packStore(), ctx.params.packId, caller.company_id);
@@ -70,6 +73,8 @@ export async function GET(req: NextRequest, ctx: Ctx) {
 //   correct:  transaction_id, category_code, vat_treatment, vat_rate?, remember?   (ACCOUNTANT)
 //   sign_off: pack_hash, note?, accept_open_items?                             (APPROVER; off unless FINCLOSE_SIGNOFF_ENABLED=true)
 export async function POST(req: NextRequest, ctx: Ctx) {
+  const denied=await productionGuard('review-packs/[packId]',req);
+  if(denied)return denied;
   try {
     const body = await readJsonBody(req, 20_000);
     const action = String(body.action || '');
@@ -88,6 +93,8 @@ export async function POST(req: NextRequest, ctx: Ctx) {
 }
 
 export async function DELETE(req: NextRequest, ctx: Ctx) {
+  const denied=await productionGuard('review-packs/[packId]',req);
+  if(denied)return denied;
   try {
     const caller = await authorisePackCall(req, req.nextUrl.searchParams.get('company_id'), 'ADMIN');
     await deletePack(await packStore(), ctx.params.packId, caller.company_id);

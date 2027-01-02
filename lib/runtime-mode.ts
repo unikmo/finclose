@@ -1,3 +1,4 @@
+import {productionCertified} from './production-certificate';
 import {configuredScanner} from './malware-scan';
 import {ready} from './host-store';
 
@@ -43,25 +44,20 @@ function pilotReleaseGateApproved() {
 }
 
 function productionReleaseGateApproved() {
-  return String(process.env.FINCLOSE_PRODUCTION_RELEASE_GATE || '').trim().toUpperCase() === 'APPROVED';
+  return productionCertified();
 }
 
-function releaseGateApproved(mode: FinbuksRuntimeMode) {
-  if (mode === 'PILOT') return pilotReleaseGateApproved();
-  if (mode === 'PRODUCTION') return productionReleaseGateApproved();
-  return false;
-}
 
 export function runtimeReadiness(): RuntimeReadiness {
   const mode = runtimeMode();
   const realDataMode = mode !== 'LAB';
-  const hostAuthServerReady=ready();
+  const productionApproved = productionReleaseGateApproved();
+  const hostAuthServerReady=(mode!=='PRODUCTION'||productionApproved)&&ready();
   const hostAuthClientReady=hostAuthServerReady;
   const localStoreLedgerConfigured=hostAuthServerReady;
   const storageReady=hostAuthServerReady;
   const pilotApproved = pilotReleaseGateApproved();
-  const productionApproved = productionReleaseGateApproved();
-  const releaseApproved = releaseGateApproved(mode);
+  const releaseApproved = mode==='PRODUCTION'?productionApproved:mode==='PILOT'&&pilotApproved;
   const quarantineMode = uploadQuarantineMode();
   const uploadScannerVerified = configuredScanner() !== null && String(process.env.FINCLOSE_UPLOAD_SCANNER_VERIFIED || '').trim().toUpperCase() === 'YES';
   const pilotQuarantineReady = quarantineMode === 'MANUAL_REVIEW' || (quarantineMode === 'SCANNER' && uploadScannerVerified);
@@ -72,15 +68,15 @@ export function runtimeReadiness(): RuntimeReadiness {
   if (realDataMode) {
     // Prelaunch deployment has no customer records to migrate. Do not enable
     // production on configuration alone before operational controls are verified.
-    blockers.push('HOST_RECOVERY_AND_SCHEDULED_RETENTION_SIGNOFF_REQUIRED');
+    if(!productionApproved) blockers.push('HOST_RECOVERY_AND_SCHEDULED_RETENTION_SIGNOFF_REQUIRED');
     if (!hostAuthServerReady) blockers.push('HOST_AUTH_SERVER_NOT_CONFIGURED');
     if (!hostAuthClientReady) blockers.push('HOST_AUTH_CLIENT_NOT_CONFIGURED');
     if (!localStoreLedgerConfigured) blockers.push('HOST_LEDGER_NOT_CONFIGURED');
     if (!storageReady) blockers.push('HOST_STORAGE_NOT_CONFIGURED');
     if (!releaseApproved) blockers.push(mode === 'PILOT' ? 'PILOT_RELEASE_GATE_NOT_APPROVED' : 'PRODUCTION_RELEASE_GATE_NOT_APPROVED');
     if (quarantineMode === 'SCANNER' && !uploadScannerVerified) blockers.push('UPLOAD_SCANNER_NOT_VERIFIED');
-    if (mode === 'PRODUCTION' && quarantineMode !== 'SCANNER') blockers.push('PRODUCTION_REQUIRES_VERIFIED_UPLOAD_SCANNER');
-    if (!uploadQuarantineReady) blockers.push('REAL_DATA_UPLOAD_QUARANTINE_NOT_CONFIGURED');
+    if (mode === 'PRODUCTION' && !productionApproved && quarantineMode !== 'SCANNER') blockers.push('PRODUCTION_REQUIRES_VERIFIED_UPLOAD_SCANNER');
+    if (!productionApproved && !uploadQuarantineReady) blockers.push('REAL_DATA_UPLOAD_QUARANTINE_NOT_CONFIGURED');
   }
 
   return {
