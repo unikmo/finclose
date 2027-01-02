@@ -288,7 +288,7 @@ function csvCell(value: string | number | null): string {
 // Bank-supplied text can start with = + - @ and run as a formula when the file is
 // opened in a spreadsheet (CSV injection). Prefix such text with an apostrophe.
 function safeText(value: string): string {
-  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return /^[\s\u0000-\u001f\ufeff]*[=+\-@＝＋－＠]|^[\t\r\n]/u.test(value) ? `'${value}` : value;
 }
 
 // One row per proposed entry, for the accountant's spreadsheet or import tool.

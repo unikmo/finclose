@@ -1,5 +1,6 @@
 'use client';
 
+import {markets,marketFor} from '../../lib/eu-market-review';
 import Link from 'next/link';
 import { useState } from 'react';
 import { decodeStatementBytes } from '../../lib/statement-decode';
@@ -15,6 +16,7 @@ type PrepareResponse = {
   error?: string;
   markdown: string;
   entries_csv: string;
+  journal_review_csv?: string;
   pack: {
     status: string;
     summary: {
@@ -102,7 +104,7 @@ export default function PreparePage() {
   }
 
   const summary = result?.pack.summary;
-  const currency = result?.pack.exceptions.find(e => e.evidence)?.evidence?.currency || 'EUR';
+  const currency = marketFor(jurisdiction)?.currency || result?.pack.exceptions.find(e => e.evidence)?.evidence?.currency || 'EUR';
 
   return (
     <main className="pr-shell">
@@ -127,8 +129,9 @@ export default function PreparePage() {
             <input value={companyId} onChange={e => setCompanyId(e.target.value)} />
           </label>
           <label>Country rules
-            <select value={jurisdiction} onChange={e => setJurisdiction(e.target.value)}>
+            <select value={jurisdiction} onChange={e => {setResult(null);setJurisdiction(e.target.value)}}>
               <option value="EE">Estonia (draft rules)</option>
+              {Object.entries(markets).map(([code,m])=><option key={code} value={code}>{m.name} ({m.currency}, review only)</option>)}
               <option value="GENERIC">Other (no VAT rates)</option>
             </select>
           </label>
@@ -186,6 +189,7 @@ export default function PreparePage() {
             <div className="pr-actions">
               <button className="pr-button" onClick={() => download('review-pack.md', result.markdown, 'text/markdown')}>Download pack (Markdown)</button>
               <button className="pr-button pr-secondary" onClick={() => download('proposed-entries.csv', result.entries_csv, 'text/csv')}>Download entries (CSV)</button>
+              {result.journal_review_csv && <button className="pr-button pr-secondary" onClick={() => download('journal-review.csv',result.journal_review_csv!, 'text/csv')}>Generic journal review (CSV)</button>}
             </div>
 
             <h2>Questions for the owner</h2>

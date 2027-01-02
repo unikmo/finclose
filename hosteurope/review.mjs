@@ -1,11 +1,10 @@
+import {markets} from '../lib/eu-market-review.ts';
 // Review-only calculations. All inputs are tax-exclusive integer minor units.
 // Category, location, registration and nexus decisions must come from a reviewer.
-// EU reference snapshot only. No historical or territorial applicability inferred.
-export const euSnapshot={AT:2000,BE:2100,DK:2500,ES:2100,FI:2550,FR:2000,IE:2300,IT:2200,LT:2100,LV:2100,NL:2100,PL:2300,PT:2300,SE:2500};
+export const euSnapshot=Object.fromEntries(Object.entries(markets).map(([code,p])=>[code,p.rate*100]));
 export const rules={
- ...Object.fromEntries(Object.entries(euSnapshot).map(([code,bps])=>[code,{
-  currency:({DK:'DKK',PL:'PLN',SE:'SEK'})[code]||'EUR',bps,
-  snapshot:'2026-07-13',source:'https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/'
+ ...Object.fromEntries(Object.entries(markets).map(([code,p])=>[code,{
+  currency:p.currency,bps:p.rate*100,from:p.from,through:p.through,source:p.sources[0],sources:p.sources,note:p.note
  }])),
  MA:{currency:'USD',from:'2009-08-01',bps:625,source:'https://www.mass.gov/technical-information-release/tir-09-11-change-in-rate-scope-and-computation-of-salesuse-taxes'},
  MI:{currency:'USD',from:'1994-05-01',bps:600,source:'https://www.michigan.gov/treasury/reference/rab/content/1994/revenue-administrative-bulletin-1994-3',agency:'https://www.michigan.gov/taxes/business-taxes/sales-use-tax'},
@@ -34,7 +33,12 @@ export function liability({market,period,sales,remittances}){
   unique(x);
   check(iso(x.date)&&x.date.slice(0,7)===period&&money(x.net)&&money(x.collected)&&x.currency===rule.currency,'sale outside period or invalid');
   const issues=[];
-  if(rule.snapshot)issues.push('reference only: verify transaction date, territory and treatment with national authority');
+  if(rule.through){
+   if(x.date>rule.through)issues.push('date outside rule window');
+   if(!evidence(x.territoryEvidence)||!evidence(x.taxPointEvidence))issues.push('confirm territory and tax point');
+   if(x.reverseCharge!==false)issues.push('verify reverse charge and VAT IDs');
+   if(x.specialScheme!==false)issues.push('verify reduced rates, exemptions and special schemes');
+  }
   if(x.date<rule.from)issues.push('date outside rule window');
   if(!evidence(x.invoice))issues.push('invoice required');
   if(x.net<0||x.collected<0)issues.push('link refund to original sale');
@@ -51,9 +55,9 @@ export function liability({market,period,sales,remittances}){
   const rateBps=issues.length?null:x.category==='exempt'?0:rule.bps+(tx?x.localBps:0);
   const expected=rateBps===null?null:round(BigInt(x.net)*BigInt(rateBps),10000n);
   if(expected!==null&&expected!==x.collected)issues.push('tax collected differs');
-  const referenceOnly=rule.snapshot&&x.category==='standard-domestic'&&x.domestic===true&&x.net>=0
+  const referenceOnly=rule.through&&x.date>=rule.from&&x.date<=rule.through&&x.category==='standard-domestic'&&x.domestic===true&&x.net>=0
    ?round(BigInt(x.net)*BigInt(rule.bps),10000n):null;
-  return {input:x,rateBps,expected,issues,...(rule.snapshot?{referenceOnly}:{})};
+  return {input:x,rateBps,expected,issues,...(rule.through?{referenceOnly}:{})};
  });
  let paid=0;
  for(const p of remittances){

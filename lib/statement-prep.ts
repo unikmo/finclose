@@ -1,3 +1,4 @@
+import {marketFor, reviewJournal} from './eu-market-review';
 import { parseAmountToCents, parseBankStatementCsv, type IntakeResult } from './statement-intake';
 import { applyAccountingAdjustments } from './statement-accounting';
 import { buildRulePack, categoriseAll, type CategorySuggestion, type LearnedRule, type VatTreatment } from './categorisation-engine';
@@ -39,6 +40,7 @@ export type StatementPrepResult = {
   pack: ReviewPack;
   markdown: string;
   entries_csv: string;
+  journal_review_csv?: string;
   intake: {
     imported: number;
     rejected_count: number;
@@ -78,10 +80,15 @@ export function prepareStatementReview(request: StatementPrepRequest, generatedA
   if (!csv.trim()) throw httpError('csv_text is required', 400);
   if (csv.length > MAX_STATEMENT_CHARS) throw httpError(`statement is larger than ${MAX_STATEMENT_CHARS} characters`, 413);
   const dateOrder = request.date_order === 'MDY' || request.date_order === 'auto' ? request.date_order : 'DMY';
-  const currencyInput = String(request.currency ?? 'EUR').trim().toUpperCase();
+  const profile=marketFor(jurisdictionInput);
+  const currencyInput = String(request.currency ?? profile?.currency ?? 'EUR').trim().toUpperCase();
   if (!/^[A-Z]{3}$/.test(currencyInput)) throw httpError('currency must be a 3-letter code', 400);
   const countryNotes: string[] = [];
-  if (request.vat_registered === true && !country.has_vat) countryNotes.push(`${country.name}: ${country.note} VAT was therefore not coded.`);
+  if (profile) {
+    countryNotes.push(profile.name+' — '+profile.rate+'% standard reference, '+profile.from+' through '+profile.through+'. '+profile.note);
+    countryNotes.push('Check registration, exemptions, supply location and reverse charge before approval. Review labels are generic. '+profile.sources.join(' '));
+    if (periodStart<profile.from || periodEnd>profile.through) countryNotes.push('Outside the sourced window. Obtain a current national rule before relying on any rate.');
+  } else if (request.vat_registered === true && !country.has_vat) countryNotes.push(`${country.name}: ${country.note} VAT was therefore not coded.`);
   else if (country.vat_status === 'UNVERIFIED' && jurisdictionInput !== 'GENERIC') countryNotes.push(`${country.name} VAT rates are unverified (not checked against ${country.authority}). Confirm them before relying on any VAT figure.`);
   const vatRegistered = request.vat_registered === true && country.has_vat;
 
@@ -119,7 +126,10 @@ export function prepareStatementReview(request: StatementPrepRequest, generatedA
     closing_balance_cents: closingBalance,
     period: { start: periodStart, end: periodEnd }
   });
-  const suggestions = adjusted.suggestions;
+  const suggestions = profile ? adjusted.suggestions.map((s,index)=>({
+    ...s, needs_review:true,
+    vat_rate:transactions[index]?.currency===currencyInput && (s.vat_treatment==='INPUT_VAT_DOMESTIC'||s.vat_treatment==='OUTPUT_VAT_DOMESTIC') ? s.vat_rate : null
+  })) : adjusted.suggestions;
   const pack = buildReviewPack({
     company: { name: companyName, jurisdiction: jurisdictionInput, vat_registered: vatRegistered },
     period: { start: periodStart, end: periodEnd },
@@ -131,7 +141,9 @@ export function prepareStatementReview(request: StatementPrepRequest, generatedA
     base_currency: currencyInput,
     generated_at: generatedAt
   });
+  if (profile) pack.limitations.push(...countryNotes);
   return {
+    ...(profile ? {journal_review_csv:reviewJournal(jurisdictionInput,pack.entries,vatRegistered).csv} : {}),
     pack,
     markdown: renderReviewPackMarkdown(pack),
     entries_csv: renderEntriesCsv(pack),

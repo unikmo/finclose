@@ -1,13 +1,6 @@
-// Which countries the preparation engines know, and what is known about each one's VAT.
-//
-// Confirmed means checked against the tax authority's own pages. Estonia's standard rate was (see
-// categorisation-engine history); everything else here is UNVERIFIED: written from general
-// knowledge, not read from the authority's site, and shown as such wherever it reaches a screen or
-// an export. A rate in this table only ever fills the "standard rate" suggestion for a domestic
-// purchase or sale; a reviewer chooses any other rate, from the list of rates allowed here.
-// The United States has no VAT: state sales tax is not handled at all.
-
-export type JurisdictionCode = 'EE' | 'LV' | 'LT' | 'FI' | 'DE' | 'GB' | 'US' | 'GENERIC';
+import {marketFor, markets, type Market} from './eu-market-review';
+// National profiles are bounded standard-rate references. Special treatments require review.
+export type JurisdictionCode = Market | 'EE' | 'LV' | 'LT' | 'FI' | 'DE' | 'GB' | 'US' | 'GENERIC';
 
 export type Jurisdiction = {
   code: JurisdictionCode;
@@ -23,6 +16,12 @@ export type Jurisdiction = {
 const unverified = 'Rates are unverified: not checked against the tax authority\'s own site. Confirm before use.';
 
 export const JURISDICTIONS: Record<JurisdictionCode, Jurisdiction> = {
+  ...Object.fromEntries((["FR","IT","ES","NL","BE","AT","IE","PL","SE","DK","PT"] as const).map(code=>{
+    const profile = markets[code];
+    return [code,{code, name:profile.name,has_vat:true,vat_status:'STANDARD_RATE_CONFIRMED',
+      standard_rates:[{from:profile.from,rate:profile.rate}],allowed_rates:[profile.rate,0],
+      authority:profile.sources[0],note:profile.note}];
+  })) as Record<'FR'|'IT'|'ES'|'NL'|'BE'|'AT'|'IE'|'PL'|'SE'|'DK'|'PT', Jurisdiction>,
   EE: {
     code: 'EE', name: 'Estonia', has_vat: true, vat_status: 'STANDARD_RATE_CONFIRMED',
     standard_rates: [{ from: '2024-01-01', rate: 22 }, { from: '2025-07-01', rate: 24 }],
@@ -30,16 +29,16 @@ export const JURISDICTIONS: Record<JurisdictionCode, Jurisdiction> = {
     note: 'The standard rate matches EMTA\'s wording. The scope of the reduced rates (13%, 9%) is unconfirmed, so the engine never picks one itself.'
   },
   LV: {
-    code: 'LV', name: 'Latvia', has_vat: true, vat_status: 'UNVERIFIED',
-    standard_rates: [{ from: '2012-07-01', rate: 21 }], allowed_rates: [21, 12, 5, 0], authority: 'State Revenue Service (VID)', note: unverified
+    code: 'LV', name: 'Latvia', has_vat: true, vat_status: 'STANDARD_RATE_CONFIRMED',
+    standard_rates: [{ from: '2012-07-01', rate: 21 }], allowed_rates: [21, 12, 5, 0], authority: 'State Revenue Service (VID)', note: 'Only the standard rate is sourced. Check any special treatment.'
   },
   LT: {
-    code: 'LT', name: 'Lithuania', has_vat: true, vat_status: 'UNVERIFIED',
-    standard_rates: [{ from: '2009-09-01', rate: 21 }], allowed_rates: [21, 9, 5, 0], authority: 'State Tax Inspectorate (VMI)', note: unverified
+    code: 'LT', name: 'Lithuania', has_vat: true, vat_status: 'STANDARD_RATE_CONFIRMED',
+    standard_rates: [{ from: '2009-09-01', rate: 21 }], allowed_rates: [21, 9, 5, 0], authority: 'State Tax Inspectorate (VMI)', note: 'Only the standard rate is sourced. Check any special treatment.'
   },
   FI: {
-    code: 'FI', name: 'Finland', has_vat: true, vat_status: 'UNVERIFIED',
-    standard_rates: [{ from: '2013-01-01', rate: 24 }, { from: '2024-09-01', rate: 25.5 }], allowed_rates: [25.5, 24, 14, 10, 0], authority: 'Finnish Tax Administration (Vero)', note: unverified
+    code: 'FI', name: 'Finland', has_vat: true, vat_status: 'STANDARD_RATE_CONFIRMED',
+    standard_rates: [{ from: '2013-01-01', rate: 24 }, { from: '2024-09-01', rate: 25.5 }], allowed_rates: [25.5, 24, 14, 10, 0], authority: 'Finnish Tax Administration (Vero)', note: 'Only the standard rate is sourced. Check any special treatment.'
   },
   DE: {
     code: 'DE', name: 'Germany', has_vat: true, vat_status: 'UNVERIFIED',
@@ -72,6 +71,8 @@ export function isKnownJurisdiction(input: unknown): boolean {
 }
 
 export function standardVatRate(code: JurisdictionCode, isoDate: string): number | null {
+  const profile = marketFor(code);
+  if (profile && isoDate>profile.through) return null;
   let rate: number | null = null;
   for (const step of JURISDICTIONS[code].standard_rates) if (isoDate >= step.from) rate = step.rate;
   return rate;
