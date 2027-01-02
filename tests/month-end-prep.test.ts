@@ -7,8 +7,8 @@ import { solutionDirectory, solutions } from '../app/solutions-data';
 import sitemap from '../app/sitemap';
 
 const read = (path: string) => readFileSync(path, 'utf8');
-const HERO = 'The AI Month-End Prep Layer for EU Accounting';
-const SUB = 'Reconcile bank feeds, Stripe/Wise payouts and PDFs for SmartAccounts, DATEV, Lexoffice and Xero. Keep your ledger. Humans review exceptions.';
+const HERO = 'The AI Month-End Prep Layer for Freelancers, Solo Founders & Small Businesses';
+const SUB = 'Finbuks sits on top of your existing ledger. Match payments to receipts, flag exceptions and send your accountant a pack for sign-off.';
 const MARKETING_FILES = [
   'app/page.tsx',
   'app/how-it-works/page.tsx',
@@ -43,11 +43,12 @@ test('homepage and how-it-works use the exact month-end positioning copy', () =>
   assert.match(how, /<ReconciliationPreview/);
 });
 
-test('five segment pages, pricing, sitemap and solutions navigation exist', () => {
-  const paths = ['e-residency', 'germany', 'uk', 'cross-border', 'partners'];
+test('canonical segment pages, pricing, sitemap and solutions navigation exist', () => {
+  const paths = ['e-residency', 'germany', 'uk', 'cross-border', 'partners', 'usa', 'georgia', 'solo-freelance', 'small-business', 'steuerberater'];
   assert.deepEqual(solutionDirectory.map(item => item.path), paths);
   const routes = sitemap().map(entry => entry.url);
-  for (const path of [...paths, 'pricing', 'how-it-works', 'start/balance-books']) {
+  assert.equal(new Set(Object.values(solutions).map(x=>x.headline)).size,paths.length);
+  for (const path of [...paths.map(p=>p==='partners'?'accounting-firms':p==='e-residency'?'e-residency-accounting':p), 'pricing', 'how-it-works', 'start/balance-books']) {
     assert.ok(routes.includes('https://finbuks.com/' + path) || (path === 'how-it-works' && routes.includes('https://finbuks.com/how-it-works')));
     if (paths.includes(path)) assert.match(read('app/' + path + '/page.tsx'), /SolutionLanding/);
   }
@@ -91,7 +92,8 @@ test('balance-books onboarding is three fast steps with ledger presets', () => {
   assert.match(onboarding, /Select Country & Existing Ledger/);
   assert.match(onboarding, /Upload One Sample Month/);
   assert.match(onboarding, /Review Flagged Exceptions & Export/);
-  assert.match(onboarding, /accept="\.xlsx,\.csv,\.pdf,\.png,\.jpg,\.jpeg"/);
+  assert.doesNotMatch(onboarding, /base64|service-deployments|\.pdf/);
+  assert.ok(onboarding.includes('href="/prepare"'));
   assert.match(read('app/start/[service]/page.tsx'), /MonthEndOnboarding/);
 });
 

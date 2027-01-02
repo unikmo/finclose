@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "scope": "HOST_EUROPE_CSV_V1",
+  "detailMonthsUTC": 2,
+  "draftMaxDays": 90,
+  "checkpointDays": 365,
+  "auditDays": 365,
+  "closedDays": 30,
+  "backupDays": 30,
+  "exceptions": [
+    "legalHold",
+    "pendingExport",
+    "documentedCorrection"
+  ],
+  "statutoryArchive": false
+}

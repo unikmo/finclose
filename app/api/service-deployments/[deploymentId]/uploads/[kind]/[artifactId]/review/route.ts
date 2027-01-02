@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../../../../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateRequest } from '../../../../../../../../lib/managed-auth';
 import { getServiceDeployment } from '../../../../../../../../lib/service-deployments';
@@ -22,6 +23,8 @@ export async function GET(
   req: NextRequest,
   { params }: { params: { deploymentId: string; kind: string; artifactId: string } }
 ) {
+  const denied=await productionGuard('service-deployments/[deploymentId]/uploads/[kind]/[artifactId]/review',req);
+  if(denied)return denied;
   try {
     await authorizedAdmin(req, params.deploymentId);
     const kind = parsedKind(params.kind);
@@ -50,6 +53,8 @@ export async function POST(
   req: NextRequest,
   { params }: { params: { deploymentId: string; kind: string; artifactId: string } }
 ) {
+  const denied=await productionGuard('service-deployments/[deploymentId]/uploads/[kind]/[artifactId]/review',req);
+  if(denied)return denied;
   try {
     const auth = await authorizedAdmin(req, params.deploymentId);
     const kind = parsedKind(params.kind);

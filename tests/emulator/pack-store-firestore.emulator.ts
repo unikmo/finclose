@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { FirestorePackStore } from '../../lib/pack-store-firestore.ts';
+import { HostPackStore } from '../../lib/pack-store-host.ts';
 import { createPack, deletePack, getPack, listPacks, recordCorrection, recordOwnerAnswer } from '../../lib/pack-lifecycle.ts';
 
 // Runs the saved-pack lifecycle against the real Firestore emulator.
@@ -12,7 +12,7 @@ import { createPack, deletePack, getPack, listPacks, recordCorrection, recordOwn
 
 assert.ok(process.env.FIRESTORE_EMULATOR_HOST, 'run through `firebase emulators:exec`, never against a real project');
 const db = getFirestore(initializeApp({ projectId: 'demo-finclose' }));
-const store = new FirestorePackStore(db);
+const store = new HostPackStore(db);
 
 const CSV = ['date,amount,counterparty,description', '2026-03-03,-800.00,Zxqv Trading,work', '2026-03-05,-3.50,Coffee House Cafe,Coffee', '2026-03-05,-3.50,Coffee House Cafe,Coffee'].join('\n');
 const request = { company_name: 'Test OÜ', jurisdiction: 'EE', period_start: '2026-03-01', period_end: '2026-03-31', csv_text: CSV };

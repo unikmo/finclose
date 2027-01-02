@@ -51,7 +51,7 @@ export default function PrivacyPage() {
 
         <section>
           <h2>4. Service providers</h2>
-          <p>Finbuks currently uses infrastructure from <strong>Vercel</strong> for the web application and <strong>Google Firebase</strong> for authentication, workflow/control data, the authoritative Firestore ledger and private file storage. Access is limited according to the role and purpose of the processing.</p>
+          <p>This Host Europe build uses private local storage for accounts, workflow records, ledger entries and files. Access is limited according to the role and purpose of the processing.</p>
           <p>Where a customer connects an external accounting provider, data is also exchanged with that provider as requested by the customer and within the configured connector permissions.</p>
         </section>
 
@@ -62,7 +62,7 @@ export default function PrivacyPage() {
 
         <section>
           <h2>6. Retention</h2>
-          <p>Finbuks keeps personal and financial data only for as long as needed for the relevant workflow, contractual obligations, security/audit requirements and applicable legal retention duties. Review-pack retention is controlled by the product lifecycle; signed-off financial evidence may be kept longer where required for the close record. Production retention periods must be documented in the customer agreement and processing records.</p>
+          <p>The CSV workspace covers the current and previous UTC calendar months. Drafts have a 90-day maximum unless preservation is required. Download each revision and confirm your saved copy. Older signed months keep a compact balance checkpoint for 365 days from sign-off. Audit events expire after 365 days. Pending exports, unresolved corrections and legal holds can delay removal. Closed-account profile data is scheduled for deletion after 30 days, subject to export requests, shared records and retention duties. Encrypted backups rotate after 30 days. Legal holds and pending exports suspend deletion.</p><p>Export your packs before expiry and keep your original records for the period required in your jurisdiction. Finbuks prepares records for review and does not serve as a statutory archive.</p>
         </section>
 
         <section>

@@ -1,0 +1,30 @@
+[Unit]
+Description=Expire verified Finbuks records
+ConditionPathExists=/etc/finbuks/retention-approved
+ConditionPathExists=/var/lib/finbuks/application.sqlite
+ConditionPathExists=/var/lib/finbuks/key
+
+[Service]
+Type=oneshot
+User=finbuks
+Group=finbuks
+UMask=0077
+Environment=FINBUKS_PRIVATE_ROOT=/var/lib/finbuks
+ExecStart=/usr/bin/node /opt/finbuks-cleanup/hosteurope/cleanup.mjs --expire
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/finbuks
+ProtectHome=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+PrivateNetwork=true
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+RestrictSUIDSGID=true
+MemoryMax=256M
+CPUQuota=25%
+TimeoutStartSec=90

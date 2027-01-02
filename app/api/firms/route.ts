@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateRequest } from '../../../lib/managed-auth';
 import { createFirm } from '../../../lib/firm-tenancy';
@@ -11,6 +12,8 @@ export const dynamic = 'force-dynamic';
 // createFirm). Deliberately minimal: no billing/branding fields yet
 // (Firm Workspace brief items 11-12, not built this pass).
 export async function POST(req: NextRequest) {
+  const denied=await productionGuard('firms',req);
+  if(denied)return denied;
   try {
     const auth = await authenticateRequest(req);
     if (auth.kind !== 'customer') {

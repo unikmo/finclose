@@ -116,7 +116,7 @@ export async function scanDocument(
   const record = await store.get(documentId);
   if (!record || record.company_id !== companyId) throw httpError('document not found', 404);
   if (record.status !== 'QUARANTINED') return record;
-  const verdict = await scanBytes(await store.readBytes(record), scanner);
+  const verdict = await scanBytes(await verifiedBytes(store,record), scanner);
   const { scan_detail: _previous, ...base } = record;
   const attempts = (record.scan_attempts || 0) + 1;
   let next: DocumentRecord;
@@ -143,9 +143,17 @@ export async function readDocument(
   const record = await store.get(documentId);
   if (!record || record.company_id !== companyId) throw httpError('document not found', 404);
   if (record.status !== 'CLEAN') throw httpError(`document is ${record.status.toLowerCase()} and cannot be read yet`, 409);
-  const outcome = await readReceipt(await store.readBytes(record), record.content_type, ocr, pdfText);
+  const outcome = await readReceipt(await verifiedBytes(store,record), record.content_type, ocr, pdfText);
   const { extracted: _e, read_note: _n, ...base } = record;
   const next: DocumentRecord = 'fields' in outcome ? { ...base, extracted: outcome.fields } : { ...base, read_note: outcome.unreadable };
   await store.setReview(next);
   return next;
+}
+
+async function verifiedBytes(store: DocumentStore, record: DocumentRecord) {
+  const bytes = await store.readBytes(record);
+  if (bytes.length !== record.bytes || crypto.createHash('sha256').update(bytes).digest('hex') !== record.sha256) {
+    throw httpError('Stored document differs from the uploaded file. Review required.', 409);
+  }
+  return bytes;
 }

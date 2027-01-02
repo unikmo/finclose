@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { ServerValue } from 'firebase-admin/database';
+import { ServerValue } from './host-store';
 import { realtimeDatabase, storageBucket } from './finclose-backend';
 import { getServiceDeployment } from './service-deployments';
 import { assertRealDataRuntimeReady, isRealDataMode, uploadQuarantineMode } from './runtime-mode';

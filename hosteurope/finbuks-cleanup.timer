@@ -1,0 +1,9 @@
+[Unit]
+Description=Nightly Finbuks retention check
+[Timer]
+OnCalendar=*-*-* 03:15:00 UTC
+Persistent=true
+RandomizedDelaySec=600
+Unit=finbuks-cleanup.service
+[Install]
+WantedBy=timers.target

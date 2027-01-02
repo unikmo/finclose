@@ -89,7 +89,7 @@ export type ReviewPack = {
     foreign_currency_count: number; // left out of totals, not converted
     base_currency: string;
   };
-  category_totals: { category_code: string; category_name: string; count: number; total_cents: number }[];
+  category_totals: { currency: string; category_code: string; category_name: string; count: number; total_cents: number }[];
   entries: ProposedEntry[];
   exceptions: ReviewException[];
   owner_questions: OwnerQuestion[];
@@ -234,12 +234,15 @@ export function buildReviewPack(input: ReviewPackInput): ReviewPack {
   exceptions.sort((a, b) => severityRank[a.severity] - severityRank[b.severity] || (a.evidence?.date || '').localeCompare(b.evidence?.date || '') || a.code.localeCompare(b.code));
   entries.sort((a, b) => a.date.localeCompare(b.date) || a.transaction_id.localeCompare(b.transaction_id));
 
-  const totals = new Map<string, { category_code: string; category_name: string; count: number; total_cents: number }>();
+  if(!Number.isSafeInteger(inflow)||!Number.isSafeInteger(outflow)) throw Error('Statement total exceeds safe range');
+  const totals = new Map<string, { currency: string; category_code: string; category_name: string; count: number; total_cents: number }>();
   for (const entry of entries) {
-    const row = totals.get(entry.category_code) || { category_code: entry.category_code, category_name: entry.category_name, count: 0, total_cents: 0 };
+    const key = entry.currency + '/' + entry.category_code;
+    const row = totals.get(key) || { currency:entry.currency, category_code: entry.category_code, category_name: entry.category_name, count: 0, total_cents: 0 };
     row.count += 1;
     row.total_cents += entry.amount_cents;
-    totals.set(entry.category_code, row);
+    if(!Number.isSafeInteger(row.total_cents)) throw Error('Category total exceeds safe range');
+    totals.set(key, row);
   }
   const exceptionCounts: Record<string, number> = {};
   for (const exception of exceptions) exceptionCounts[exception.code] = (exceptionCounts[exception.code] || 0) + 1;
@@ -288,7 +291,7 @@ function csvCell(value: string | number | null): string {
 // Bank-supplied text can start with = + - @ and run as a formula when the file is
 // opened in a spreadsheet (CSV injection). Prefix such text with an apostrophe.
 function safeText(value: string): string {
-  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return /^[\s\u0000-\u001f\ufeff]*[=+\-@＝＋－＠]|^[\t\r\n]/u.test(value) ? `'${value}` : value;
 }
 
 // One row per proposed entry, for the accountant's spreadsheet or import tool.
@@ -304,7 +307,7 @@ export function renderEntriesCsv(pack: ReviewPack): string {
 
 export function renderReviewPackMarkdown(pack: ReviewPack): string {
   const s = pack.summary;
-  const cur = pack.entries[0]?.currency || '';
+  const cur = s.base_currency;
   const lines: string[] = [];
   lines.push(`# Review pack: ${pack.company.name}`);
   lines.push('');
@@ -332,7 +335,7 @@ export function renderReviewPackMarkdown(pack: ReviewPack): string {
   lines.push('## Totals by category');
   lines.push('| Category | Count | Total |');
   lines.push('|---|---|---|');
-  for (const row of pack.category_totals) lines.push(`| ${row.category_name} | ${row.count} | ${formatCents(row.total_cents, cur)} |`);
+  for (const row of pack.category_totals) lines.push(`| ${row.category_name} | ${row.count} | ${formatCents(row.total_cents, row.currency)} |`);
   lines.push('');
   lines.push('## Limitations');
   for (const limitation of pack.limitations) lines.push(`- ${limitation}`);

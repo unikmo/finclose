@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateRequest } from '../../../lib/managed-auth';
 import { listFirmsForUser } from '../../../lib/firm-tenancy';
@@ -10,6 +11,8 @@ export const dynamic = 'force-dynamic';
 // to, with their role in each. The entry point the Firm Workspace UI
 // needs before it can call /api/firm-portfolio for a specific firm_id.
 export async function GET(req: NextRequest) {
+  const denied=await productionGuard('my-firms',req);
+  if(denied)return denied;
   try {
     const auth = await authenticateRequest(req);
     if (auth.kind !== 'customer') {

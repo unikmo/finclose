@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { runPolicyMonitorSweep, latestPolicyMonitorRun, sourceCount } from '../../../lib/policy-monitor';
 import { statusFor } from '../../../lib/finclose-backend';
@@ -21,6 +22,8 @@ function authorized(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
+  const denied=await productionGuard('policy-monitor',req);
+  if(denied)return denied;
   try {
     if (!authorized(req)) {
       const error = new Error('missing or invalid authorization for the policy-monitor endpoint');

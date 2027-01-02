@@ -1,12 +1,12 @@
 import crypto from 'node:crypto';
-import { getFirestore } from 'firebase-admin/firestore';
-import { firebaseApp } from './finclose-backend';
+import { documents,ready } from './host-store';
+
 import { isRealDataMode } from './runtime-mode';
 
 const REQUIRED_SCHEMA_VERSION = 1;
 const MAX_JOURNALS_PER_BATCH = 200;
 const MAX_LINES_PER_JOURNAL = 300;
-const MAX_FIRESTORE_DOCUMENT_BYTES = 750_000;
+const MAX_HOST_SQLITE_DOCUMENT_BYTES = 750_000;
 
 function httpError(message: string, status: number) {
   const error = new Error(message);
@@ -14,8 +14,8 @@ function httpError(message: string, status: number) {
   return error;
 }
 
-function firestoreLedger() {
-  return getFirestore(firebaseApp());
+function localStoreLedger() {
+  return documents();
 }
 
 function clean<T>(value: T): T {
@@ -46,37 +46,37 @@ function assertNoOverlappingLock(data: Record<string, any> | undefined, periodSt
   if (blocking) throw httpError(`${context} overlaps locked period ${blocking.period_start} to ${blocking.period_end}`, 409);
 }
 
-function validateJournalForFirestore(journal: Record<string, any>) {
+function validateJournalForLocalStore(journal: Record<string, any>) {
   const lines = Array.isArray(journal.lines) ? journal.lines : [];
   if (lines.length > MAX_LINES_PER_JOURNAL) {
     throw httpError(`journal ${journal.external_id || '(unknown)'} exceeds the ${MAX_LINES_PER_JOURNAL}-line controlled-pilot limit`, 409);
   }
   const bytes = Buffer.byteLength(JSON.stringify(journal));
-  if (bytes > MAX_FIRESTORE_DOCUMENT_BYTES) {
-    throw httpError(`journal ${journal.external_id || '(unknown)'} is too large for the controlled-pilot Firestore ledger document`, 409);
+  if (bytes > MAX_HOST_SQLITE_DOCUMENT_BYTES) {
+    throw httpError(`journal ${journal.external_id || '(unknown)'} is too large for the controlled-pilot LocalStore ledger document`, 409);
   }
 }
 
 function auditRef(idempotencyKey: string) {
-  return firestoreLedger().collection('finclose_prod_audit_events').doc(`evt_${hash(idempotencyKey).slice(0, 48)}`);
+  return localStoreLedger().collection('finclose_prod_audit_events').doc(`evt_${hash(idempotencyKey).slice(0, 48)}`);
 }
 
 export function productionLedgerConfigured() {
-  return Boolean(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  return ready();
 }
 
 export async function ledgerHealth() {
   if (!productionLedgerConfigured()) {
-    return { configured: false, reachable: false, schema_version: null, ready: false, backend: 'firebase-firestore' };
+    return { configured: false, reachable: false, schema_version: null, ready: false, backend: 'sqlite-ledger' };
   }
   try {
-    const db = firestoreLedger();
+    const db = localStoreLedger();
     const metaRef = db.collection('finclose_prod_meta').doc('ledger_schema');
     let meta = await metaRef.get();
     if (!meta.exists) {
       await metaRef.set({
         schema_version: REQUIRED_SCHEMA_VERSION,
-        backend: 'firebase-firestore',
+        backend: 'sqlite-ledger',
         direct_client_access: 'DENIED_BY_RULES',
         created_at: Date.now(),
         updated_at: Date.now()
@@ -89,7 +89,7 @@ export async function ledgerHealth() {
       reachable: true,
       schema_version: version,
       ready: version >= REQUIRED_SCHEMA_VERSION,
-      backend: 'firebase-firestore'
+      backend: 'sqlite-ledger'
     };
   } catch (error) {
     return {
@@ -97,7 +97,7 @@ export async function ledgerHealth() {
       reachable: false,
       schema_version: null,
       ready: false,
-      backend: 'firebase-firestore',
+      backend: 'sqlite-ledger',
       error: (error as Error).message
     };
   }
@@ -106,7 +106,7 @@ export async function ledgerHealth() {
 export async function assertProductionLedgerReady() {
   if (!isRealDataMode()) return;
   const health = await ledgerHealth();
-  if (!health.ready) throw httpError(`Cloud Firestore production ledger is not ready${health.error ? `: ${health.error}` : ''}`, 503);
+  if (!health.ready) throw httpError(`Host Europe SQLite production ledger is not ready${health.error ? `: ${health.error}` : ''}`, 503);
 }
 
 export async function registerProductionOrganization(input: {
@@ -116,7 +116,7 @@ export async function registerProductionOrganization(input: {
 }) {
   if (!isRealDataMode()) return;
   await assertProductionLedgerReady();
-  const db = firestoreLedger();
+  const db = localStoreLedger();
   const ref = db.collection('finclose_prod_organizations').doc(safeId(input.organization_id));
   await db.runTransaction(async transaction => {
     const existing = await transaction.get(ref);
@@ -145,7 +145,7 @@ export async function registerProductionCompany(input: {
 }) {
   if (!isRealDataMode()) return;
   await assertProductionLedgerReady();
-  const db = firestoreLedger();
+  const db = localStoreLedger();
   const ref = db.collection('finclose_prod_companies').doc(safeId(input.company_id));
   await db.runTransaction(async transaction => {
     const existing = await transaction.get(ref);
@@ -183,7 +183,7 @@ export async function appendProductionAuditEvent(input: {
   const ref = auditRef(key);
   const payload = input.payload === undefined ? null : clean(input.payload);
   const payloadHash = hash(JSON.stringify(payload));
-  await firestoreLedger().runTransaction(async transaction => {
+  await localStoreLedger().runTransaction(async transaction => {
     const existing = await transaction.get(ref);
     if (existing.exists) {
       if (String(existing.data()?.payload_hash || '') !== payloadHash) {
@@ -211,7 +211,7 @@ export async function appendProductionAuditEvent(input: {
 export async function assertProductionDateRangeOpen(companyId: string, periodStart: string, periodEnd: string, context = 'transaction') {
   if (!isRealDataMode()) return;
   await assertProductionLedgerReady();
-  const ref = firestoreLedger().collection('finclose_prod_company_lock_state').doc(safeId(companyId));
+  const ref = localStoreLedger().collection('finclose_prod_company_lock_state').doc(safeId(companyId));
   const snap = await ref.get();
   assertNoOverlappingLock(snap.exists ? snap.data() as Record<string, any> : undefined, periodStart, periodEnd, context);
 }
@@ -229,7 +229,7 @@ export async function persistPayrollRun(input: {
   if (!runId) throw httpError('payroll_run_id is required for the authoritative ledger', 500);
   const periodStart = String(run.pay_period_start || '');
   const periodEnd = String(run.pay_period_end || '');
-  const db = firestoreLedger();
+  const db = localStoreLedger();
   const runRef = db.collection('finclose_prod_payroll_runs').doc(safeId(runId));
   const lockStateRef = db.collection('finclose_prod_company_lock_state').doc(safeId(input.company_id));
   const companyRef = db.collection('finclose_prod_companies').doc(safeId(input.company_id));
@@ -250,7 +250,7 @@ export async function persistPayrollRun(input: {
       ...run,
       organization_id: input.organization_id,
       company_id: input.company_id,
-      authoritative_backend: 'FIREBASE_FIRESTORE',
+      authoritative_backend: 'HOST_SQLITE',
       recorded_at: Date.now()
     });
     transaction.create(eventRef, {
@@ -286,9 +286,9 @@ export async function persistBookkeepingBatch(input: {
   if (journals.length > MAX_JOURNALS_PER_BATCH) {
     throw httpError(`bookkeeping batch exceeds the ${MAX_JOURNALS_PER_BATCH}-journal controlled-pilot transaction limit`, 409);
   }
-  journals.forEach(validateJournalForFirestore);
+  journals.forEach(validateJournalForLocalStore);
 
-  const db = firestoreLedger();
+  const db = localStoreLedger();
   const batchRef = db.collection('finclose_prod_bookkeeping_batches').doc(safeId(batchId));
   const lockStateRef = db.collection('finclose_prod_company_lock_state').doc(safeId(input.company_id));
   const companyRef = db.collection('finclose_prod_companies').doc(safeId(input.company_id));
@@ -331,7 +331,7 @@ export async function persistBookkeepingBatch(input: {
       company_id: input.company_id,
       journal_ids: journalIds,
       journal_count: journalIds.length,
-      authoritative_backend: 'FIREBASE_FIRESTORE',
+      authoritative_backend: 'HOST_SQLITE',
       recorded_at: Date.now()
     });
     transaction.create(eventRef, {
@@ -363,7 +363,7 @@ export async function persistFinanceCycle(input: {
   const close = clean(cycle.monthly_close || {} as Record<string, any>);
   const closeId = String(close.monthly_close_id || cycle.monthly_close_id || '').trim();
   if (!cycleId || !closeId) throw httpError('finance cycle and monthly close IDs are required for the authoritative ledger', 500);
-  const db = firestoreLedger();
+  const db = localStoreLedger();
   const cycleRef = db.collection('finclose_prod_finance_cycles').doc(safeId(cycleId));
   const closeRef = db.collection('finclose_prod_monthly_closes').doc(safeId(closeId));
   const lockStateRef = db.collection('finclose_prod_company_lock_state').doc(safeId(input.company_id));
@@ -387,14 +387,14 @@ export async function persistFinanceCycle(input: {
       ...cycleSummary,
       organization_id: input.organization_id,
       company_id: input.company_id,
-      authoritative_backend: 'FIREBASE_FIRESTORE',
+      authoritative_backend: 'HOST_SQLITE',
       recorded_at: Date.now()
     });
     transaction.create(closeRef, {
       ...close,
       organization_id: input.organization_id,
       company_id: input.company_id,
-      authoritative_backend: 'FIREBASE_FIRESTORE',
+      authoritative_backend: 'HOST_SQLITE',
       recorded_at: Date.now()
     });
     transaction.create(eventRef, {
@@ -423,7 +423,7 @@ export async function recordCloseApproval(input: {
 }) {
   if (!isRealDataMode()) return null;
   await assertProductionLedgerReady();
-  const db = firestoreLedger();
+  const db = localStoreLedger();
   const approvalRef = db.collection('finclose_prod_close_approvals').doc(safeId(input.close_id));
   const approvalId = `apr_${hash(`${input.close_id}:${input.evidence_hash}`).slice(0, 48)}`;
   const eventRef = db.collection('finclose_prod_close_approval_events').doc(approvalId);
@@ -480,7 +480,7 @@ export async function commitPeriodLock(input: {
 }) {
   if (!isRealDataMode()) return null;
   await assertProductionLedgerReady();
-  const db = firestoreLedger();
+  const db = localStoreLedger();
   const stateRef = db.collection('finclose_prod_company_lock_state').doc(safeId(input.company_id));
   const approvalRef = db.collection('finclose_prod_close_approvals').doc(safeId(input.close_id));
   const companyRef = db.collection('finclose_prod_companies').doc(safeId(input.company_id));
@@ -573,18 +573,18 @@ export async function reopenPeriodLock(input: {
 }) {
   if (!isRealDataMode()) return;
   await assertProductionLedgerReady();
-  const db = firestoreLedger();
+  const db = localStoreLedger();
   const indexRef = db.collection('finclose_prod_close_lock_index').doc(safeId(input.close_id));
   const stateRef = db.collection('finclose_prod_company_lock_state').doc(safeId(input.company_id));
 
   await db.runTransaction(async transaction => {
     const [index, state] = await Promise.all([transaction.get(indexRef), transaction.get(stateRef)]);
-    if (!index.exists) throw httpError('authoritative Firebase period lock was not found', 409);
+    if (!index.exists) throw httpError('authoritative local period lock was not found', 409);
     const lockId = String(index.data()?.period_lock_id || '');
-    if (!lockId) throw httpError('authoritative Firebase period lock index is invalid', 409);
+    if (!lockId) throw httpError('authoritative local period lock index is invalid', 409);
     const lockRef = db.collection('finclose_prod_period_locks').doc(lockId);
     const lock = await transaction.get(lockRef);
-    if (!lock.exists) throw httpError('authoritative Firebase period lock record was not found', 409);
+    if (!lock.exists) throw httpError('authoritative local period lock record was not found', 409);
     if (String(lock.data()?.status || '') === 'REOPENED') return;
     if (String(lock.data()?.organization_id || '') !== input.organization_id || String(lock.data()?.company_id || '') !== input.company_id) {
       throw httpError('period lock tenant ownership mismatch', 403);

@@ -31,5 +31,5 @@ jobs:
             $errors | ForEach-Object { Write-Error $_.Message }
             exit 1
           }
-      - name: Build Vercel Next.js application
+      - name: Build Host Europe Next.js application
         run: npm run build

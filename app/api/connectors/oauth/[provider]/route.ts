@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { statusFor } from '../../../../../lib/finclose-backend';
 import { authorisePackCall, connectionStore, httpError, readJsonBody } from '../../../../../lib/pack-route-support';
@@ -12,6 +13,8 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 //   POST { company_id, action: 'disconnect' }   -> deletes the stored tokens
 // The reviews themselves run in /api/ledger-review. Nothing here writes to the accounting system.
 export async function GET(req: NextRequest, ctx: { params: { provider: string } }) {
+  const denied=await productionGuard('connectors/oauth/[provider]',req);
+  if(denied)return denied;
   try {
     if (!isOAuthProvider(ctx.params.provider)) throw httpError('unknown provider', 404);
     const provider = OAUTH_PROVIDERS[ctx.params.provider];
@@ -27,6 +30,8 @@ export async function GET(req: NextRequest, ctx: { params: { provider: string } 
 }
 
 export async function POST(req: NextRequest, ctx: { params: { provider: string } }) {
+  const denied=await productionGuard('connectors/oauth/[provider]',req);
+  if(denied)return denied;
   try {
     if (!isOAuthProvider(ctx.params.provider)) throw httpError('unknown provider', 404);
     const provider = OAUTH_PROVIDERS[ctx.params.provider];

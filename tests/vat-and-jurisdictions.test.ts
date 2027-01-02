@@ -34,7 +34,8 @@ test('jurisdictions: standard rates by date, aliases, unknown codes', () => {
   assert.equal(normaliseJurisdiction('narnia'), 'GENERIC');
   assert.equal(isKnownJurisdiction('narnia'), false);
   assert.equal(JURISDICTIONS.EE.vat_status, 'STANDARD_RATE_CONFIRMED');
-  for (const code of ['LV', 'LT', 'FI', 'DE', 'GB'] as const) assert.equal(JURISDICTIONS[code].vat_status, 'UNVERIFIED', 'only Estonia is confirmed');
+  for (const code of ['LV', 'LT', 'FI','GB','CH','GE'] as const) assert.equal(JURISDICTIONS[code].vat_status, 'STANDARD_RATE_CONFIRMED');
+  for (const code of ['DE'] as const) assert.equal(JURISDICTIONS[code].vat_status, 'UNVERIFIED');
 });
 
 test('each country gets its own standard rate; the US and unknown countries get none', () => {
@@ -48,9 +49,10 @@ test('each country gets its own standard rate; the US and unknown countries get 
   assert.equal(buildRulePack('EE').id, 'rulepack-ee-v0', 'the Estonian id is unchanged');
 });
 
-test('a pack for another country warns that its rates are unverified; the US drops VAT with a reason', () => {
+test('Latvia distinguishes sourced rates from applicability; the US drops VAT with a reason', () => {
   const lv = prepareStatementReview({ ...base, jurisdiction: 'LV' });
-  assert.ok(lv.intake.warnings.some(w => /unverified/.test(w)));
+  assert.ok(lv.intake.warnings.some(w => /standard reference/.test(w)));
+  assert.ok(lv.intake.warnings.some(w => /exemptions.*reverse charge/.test(w)));
   assert.equal(lv.pack.entries.find(e => /Telia/.test(e.counterparty))?.vat_rate, 21);
   const us = prepareStatementReview({ ...base, jurisdiction: 'US' });
   assert.ok(us.intake.warnings.some(w => /no VAT/.test(w)));

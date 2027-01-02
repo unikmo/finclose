@@ -9,7 +9,7 @@ export type FirebaseServiceAccountEnvironment = {
 const VERCEL_SENSITIVE_PLACEHOLDER = /^\[SENSITIVE\]$/i;
 
 export function inspectFirebaseServiceAccountEnvironment(
-  rawValue: string | undefined = process.env.FIREBASE_SERVICE_ACCOUNT_JSON
+  rawValue: string | undefined
 ): FirebaseServiceAccountEnvironment {
   const raw = String(rawValue || '').trim();
   if (!raw) {

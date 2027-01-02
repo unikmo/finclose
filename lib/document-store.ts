@@ -1,6 +1,6 @@
 // Storage for receipts and invoices the owner uploads. Metadata goes in a
 // document store, the bytes in a blob store; both are interfaces so the intake
-// logic is tested in memory and runs on Firestore + Cloud Storage in PILOT/PRODUCTION.
+// logic is tested in memory and runs on LocalStore + Cloud Storage in PILOT/PRODUCTION.
 
 export type DocumentStatus = 'QUARANTINED' | 'CLEAN' | 'REJECTED';
 

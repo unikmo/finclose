@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { statusFor } from '../../../../lib/finclose-backend';
 import { authorisePackCall, connectionStore, httpError, packStore, readJsonBody } from '../../../../lib/pack-route-support';
@@ -17,6 +18,8 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 //   POST { company_id, action: 'disconnect' }                   -> deletes the stored tokens
 //   GET  ?company_id=&pack_id=&format=xero_csv                  -> the Xero import file, no connection needed
 export async function GET(req: NextRequest) {
+  const denied=await productionGuard('connectors/xero',req);
+  if(denied)return denied;
   try {
     const params = req.nextUrl.searchParams;
     if (params.get('format') === 'xero_csv') {
@@ -38,6 +41,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const denied=await productionGuard('connectors/xero',req);
+  if(denied)return denied;
   try {
     const body = await readJsonBody(req, 2_000);
     const action = String(body.action || '');

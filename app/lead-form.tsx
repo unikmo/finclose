@@ -34,14 +34,14 @@ export default function LeadForm({ source }: { source: 'pricing' | 'partners' })
 
   return (
     <form className="lead-form" onSubmit={submit}>
-      <h2>Request free 1-month preview</h2>
+      <h2>{source === 'partners' ? 'Request a practice demo' : 'Request free 1-month preview'}</h2>
       <label>Name<input name="name" required maxLength={100} autoComplete="name" /></label>
       <label>Email<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
-      <label>Note<input name="note" maxLength={500} /></label>
+      <label>{source === 'partners' ? 'Client count, ledger and biggest bottleneck (optional)' : 'Note'}<input name="note" maxLength={500} /></label>
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="contact-hp" />
       {status === 'error' && <p role="alert" className="contact-error">{error}</p>}
       <button type="submit" className="pr-button" disabled={status === 'sending'}>
-        {status === 'sending' ? 'Sending…' : 'Request preview'}
+        {status === 'sending' ? 'Sending…' : source === 'partners' ? 'Request demo' : 'Request preview'}
       </button>
     </form>
   );

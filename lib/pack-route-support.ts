@@ -1,3 +1,4 @@
+import {boundedJsonText} from './strict-statement';
 import type { NextRequest } from 'next/server';
 import { authenticateRequest } from './managed-auth';
 import { requireCompanyAccess, type OrganizationRole } from './tenancy';
@@ -11,8 +12,8 @@ type Identity = Awaited<ReturnType<typeof authenticateRequest>>;
 export type Limiter = (key: string, limit: number, windowMs: number) => Promise<void>;
 
 async function sharedLimiter(key: string, limit: number, windowMs: number) {
-  const [{ getFirestore }, { firebaseApp }, { checkSharedRateLimit }] = await Promise.all([import('firebase-admin/firestore'), import('./finclose-backend'), import('./rate-limit-shared')]);
-  await checkSharedRateLimit(getFirestore(firebaseApp()), key, limit, windowMs);
+  const [{documents},{checkSharedRateLimit}]=await Promise.all([import('./host-store'),import('./rate-limit-shared')]);
+  await checkSharedRateLimit(documents(), key, limit, windowMs);
 }
 
 // Shared by the saved-pack routes: picks the store, authenticates, enforces
@@ -29,9 +30,9 @@ export function httpError(message: string, status: number) {
 const globalForStore = globalThis as unknown as { __finclosePackStore?: PackStore };
 
 export async function packStore(): Promise<PackStore> {
-  if (isRealDataMode()) {
-    const { FirestorePackStore } = await import('./pack-store-firestore');
-    return new FirestorePackStore();
+  if (isRealDataMode() || process.env.FINBUKS_PRIVATE_ROOT) {
+    const { HostPackStore } = await import('./pack-store-host');
+    return new HostPackStore();
   }
   if (!globalForStore.__finclosePackStore) globalForStore.__finclosePackStore = new InMemoryPackStore();
   return globalForStore.__finclosePackStore;
@@ -40,9 +41,9 @@ export async function packStore(): Promise<PackStore> {
 const globalForDocs = globalThis as unknown as { __finclosePackDocs?: DocumentStore };
 
 export async function documentStore(): Promise<DocumentStore> {
-  if (isRealDataMode()) {
-    const { FirebaseDocumentStore } = await import('./document-store-firebase');
-    return new FirebaseDocumentStore();
+  if (isRealDataMode() || process.env.FINBUKS_PRIVATE_ROOT) {
+    const { HostDocumentStore } = await import('./host-documents');
+    return new HostDocumentStore();
   }
   if (!globalForDocs.__finclosePackDocs) globalForDocs.__finclosePackDocs = new InMemoryDocumentStore();
   return globalForDocs.__finclosePackDocs;
@@ -51,9 +52,9 @@ export async function documentStore(): Promise<DocumentStore> {
 const globalForConnections = globalThis as unknown as { __finCloseConnections?: ConnectionStore };
 
 export async function connectionStore(): Promise<ConnectionStore> {
-  if (isRealDataMode()) {
-    const { FirestoreConnectionStore } = await import('./connection-store-firestore');
-    return new FirestoreConnectionStore();
+  if (isRealDataMode() || process.env.FINBUKS_PRIVATE_ROOT) {
+    const { HostConnectionStore } = await import('./connection-store-host');
+    return new HostConnectionStore();
   }
   if (!globalForConnections.__finCloseConnections) globalForConnections.__finCloseConnections = new InMemoryConnectionStore();
   return globalForConnections.__finCloseConnections;
@@ -66,7 +67,7 @@ export async function authorisePackCall(req: NextRequest, companyIdInput: unknow
 }
 
 // Everything after sign-in. Split out so tests can supply an identity and a limiter.
-// Real-data mode uses the Firestore-backed limit shared by all instances; LAB uses process memory.
+// Real-data mode uses the LocalStore-backed limit shared by all instances; LAB uses process memory.
 export async function authoriseIdentity(auth: Identity, companyIdInput: unknown, minimum: OrganizationRole, limit = 60, limiter?: Limiter): Promise<PackCaller> {
   const companyId = String(companyIdInput || '').trim();
   if (isRealDataMode()) {
@@ -78,6 +79,12 @@ export async function authoriseIdentity(auth: Identity, companyIdInput: unknown,
     await (limiter || sharedLimiter)(`pack:${caller.user_id}`, limit, 60_000);
     return caller;
   }
+  if(process.env.FINBUKS_PRIVATE_ROOT && auth.kind!=='customer') throw httpError('Sign in required',401);
+  if(auth.kind==='customer'&&process.env.FINBUKS_PRIVATE_ROOT){
+    const owner=auth.user.user_id;
+    checkRateLimit('pack:'+owner,limit,60000);
+    return {company_id:owner+'_'+(companyId||'default'),organization_id:owner,user_id:owner};
+  }
   const caller = { company_id: companyId || 'lab_company', organization_id: 'lab_org', user_id: 'lab' };
   checkRateLimit(`pack:${caller.user_id}`, limit, 60_000);
   return caller;
@@ -86,7 +93,7 @@ export async function authoriseIdentity(auth: Identity, companyIdInput: unknown,
 export async function readJsonBody(req: NextRequest, maxChars: number): Promise<Record<string, unknown>> {
   const declared = Number(req.headers.get('content-length') || 0);
   if (declared > maxChars * 2) throw httpError('request is too large', 413);
-  const raw = await req.text();
+  const raw = (isRealDataMode() || process.env.FINBUKS_PRIVATE_ROOT) ? await boundedJsonText(req,maxChars*2) : await req.text();
   if (raw.length > maxChars * 2) throw httpError('request is too large', 413);
   let body: unknown;
   try {

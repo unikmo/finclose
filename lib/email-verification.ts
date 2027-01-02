@@ -107,12 +107,13 @@ export async function issueVerification(input: { email: string; name: string; us
   await store.set(record);
   const link = `${publicBaseUrl()}/verify-email?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`;
   const text = `Confirm your Finbuks account.\n\nOpen this link: ${link}\nOr enter this 6-digit code: ${code}\n\nThe link and code expire in 30 minutes.`;
-  await sendMail({
+  const sent=await sendMail({
     to: email,
     subject: 'Confirm your Finbuks email',
     text,
     html: `<p>Confirm your Finbuks account.</p><p><a href="${link}">Verify email</a></p><p>Or enter this 6-digit code: <strong>${code}</strong></p><p>The link and code expire in 30 minutes.</p>`
   });
+  if(!sent.ok&&process.env.FINBUKS_PRIVATE_ROOT)throw Object.assign(Error('Verification mail unavailable'),{status:503});
   return { expires_at: record.expires_at };
 }
 

@@ -1,3 +1,4 @@
+import {sessionStart,sessionRead,sessionEnd} from './host-store';
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import { NextRequest, NextResponse } from 'next/server';
@@ -5,7 +6,7 @@ import { realtimeDatabase } from './finclose-backend';
 
 const scryptAsync = promisify(crypto.scrypt);
 const SESSION_COOKIE = 'finclose_session';
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+const SESSION_TTL_SECONDS = 60 * 60 * 8;
 
 export type FinbuksUser = {
   user_id: string;
@@ -39,64 +40,22 @@ function normalizedPassword(value: unknown) {
   return password;
 }
 
-function emailKey(email: string) {
+export function emailKey(email: string) {
   return crypto.createHash('sha256').update(email).digest('hex');
 }
 
-function sessionSecret() {
-  const secret = process.env.FINCLOSE_LAB_TOKEN;
-  if (!secret || secret.length < 12) throw httpError('account session secret is not configured', 500);
-  return secret;
-}
-
-async function passwordHash(password: string, salt: string) {
+export async function passwordHash(password: string, salt: string) {
   const derived = await scryptAsync(password, salt, 64) as Buffer;
   return derived.toString('base64url');
-}
-
-function encodeSession(user: FinbuksUser) {
-  const payload = Buffer.from(JSON.stringify({
-    v: 1,
-    uid: user.user_id,
-    name: user.name,
-    email: user.email,
-    email_verified: user.email_verified === true,
-    exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS
-  })).toString('base64url');
-  const signature = crypto.createHmac('sha256', sessionSecret()).update(payload).digest('base64url');
-  return `${payload}.${signature}`;
-}
-
-function decodeSession(raw?: string | null): FinbuksUser | null {
-  if (!raw) return null;
-  const [payload, signature] = raw.split('.');
-  if (!payload || !signature) return null;
-  const expected = crypto.createHmac('sha256', sessionSecret()).update(payload).digest('base64url');
-  const a = Buffer.from(signature);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
-  try {
-    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as Record<string, unknown>;
-    if (Number(parsed.exp || 0) <= Math.floor(Date.now() / 1000)) return null;
-    if (!parsed.uid || !parsed.email) return null;
-    return {
-      user_id: String(parsed.uid),
-      name: String(parsed.name || ''),
-      email: String(parsed.email),
-      email_verified: parsed.email_verified === true
-    };
-  } catch {
-    return null;
-  }
 }
 
 function setSessionCookie(response: NextResponse, user: FinbuksUser) {
   response.cookies.set({
     name: SESSION_COOKIE,
-    value: encodeSession(user),
+    value: sessionStart(user.user_id,emailKey(user.email)),
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    sameSite: 'strict',
     path: '/',
     maxAge: SESSION_TTL_SECONDS
   });
@@ -107,6 +66,7 @@ export async function registerLabAccount(input: Record<string, unknown>) {
   const name = normalizedName(input.name);
   const email = normalizedEmail(input.email);
   const password = normalizedPassword(input.password);
+  await limitAttempts('register',email);
   const key = emailKey(email);
   const db = realtimeDatabase();
   const ref = db.ref(`finclose_lab_users/${key}`);
@@ -127,8 +87,9 @@ export async function registerLabAccount(input: Record<string, unknown>) {
     updated_at: now
   };
   const auditKey = db.ref('finclose_audit_events').push().key!;
+  const inserted=await ref.transaction(previous=>previous?undefined:record);
+  if(!inserted.committed)throw httpError('account unavailable',409);
   await db.ref().update({
-    [`finclose_lab_users/${key}`]: record,
     [`finclose_audit_events/${auditKey}`]: {
       event: 'LAB_ACCOUNT_REGISTERED',
       user_id: user.user_id,
@@ -151,6 +112,7 @@ export async function registerLabAccount(input: Record<string, unknown>) {
 export async function loginLabAccount(input: Record<string, unknown>) {
   const email = normalizedEmail(input.email);
   const password = normalizedPassword(input.password);
+  await limitAttempts('login',email);
   const snap = await realtimeDatabase().ref(`finclose_lab_users/${emailKey(email)}`).once('value');
   if (!snap.exists()) throw httpError('email or password is incorrect', 401);
   const record = snap.val() as Record<string, unknown>;
@@ -175,14 +137,15 @@ export function accountResponse(user: FinbuksUser) {
   return setSessionCookie(NextResponse.json({ authenticated: true, user: { ...user, email_verified: user.email_verified === true } }), user);
 }
 
-export function logoutResponse() {
+export function logoutResponse(req?:NextRequest) {
+  sessionEnd(req?.cookies.get(SESSION_COOKIE)?.value);
   const response = NextResponse.json({ authenticated: false });
-  response.cookies.set({ name: SESSION_COOKIE, value: '', httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 0 });
+  response.cookies.set({ name: SESSION_COOKIE, value: '', httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/', maxAge: 0 });
   return response;
 }
 
 export function currentUser(req: NextRequest) {
-  return decodeSession(req.cookies.get(SESSION_COOKIE)?.value);
+  return sessionRead(req.cookies.get(SESSION_COOKIE)?.value);
 }
 
 export function assertCustomerOrLab(req: NextRequest) {
@@ -192,4 +155,14 @@ export function assertCustomerOrLab(req: NextRequest) {
   const supplied = req.headers.get('x-finclose-lab-token');
   if (expected && supplied && supplied === expected) return { kind: 'lab' as const, user: null };
   throw httpError('sign in is required', 401);
+}
+
+export async function limitAttempts(action:string,email:string){
+ const now=Date.now();
+ const result=await realtimeDatabase().ref('account_limits/'+action+'/'+emailKey(email)).transaction(v=>{
+  if(!v||v.until<=now)return {count:1,until:now+900000};
+  if(v.count>=8)return undefined;
+  return {...v,count:v.count+1};
+ });
+ if(!result.committed)throw httpError('Please try again later',429);
 }

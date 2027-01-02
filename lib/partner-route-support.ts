@@ -12,9 +12,9 @@ import { httpError } from './pack-route-support';
 const globalForPartner = globalThis as unknown as { __finClosePartnerStore?: PartnerStore };
 
 export async function partnerStore(): Promise<PartnerStore> {
-  if (isRealDataMode()) {
-    const { FirestorePartnerStore } = await import('./partner-store-firestore');
-    return new FirestorePartnerStore();
+  if (isRealDataMode() || process.env.FINBUKS_PRIVATE_ROOT) {
+    const { HostPartnerStore } = await import('./partner-store-host');
+    return new HostPartnerStore();
   }
   if (!globalForPartner.__finClosePartnerStore) globalForPartner.__finClosePartnerStore = new InMemoryPartnerStore();
   return globalForPartner.__finClosePartnerStore;

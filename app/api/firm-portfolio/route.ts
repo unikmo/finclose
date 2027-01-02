@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateRequest } from '../../../lib/managed-auth';
 import { listFirmAssignments, requireFirmRole } from '../../../lib/firm-tenancy';
@@ -16,6 +17,8 @@ export const dynamic = 'force-dynamic';
 // for the isolation guarantees this endpoint inherits rather than
 // re-implements.
 export async function GET(req: NextRequest) {
+  const denied=await productionGuard('firm-portfolio',req);
+  if(denied)return denied;
   try {
     const auth = await authenticateRequest(req);
     if (auth.kind !== 'customer') {

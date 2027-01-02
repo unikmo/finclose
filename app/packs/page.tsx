@@ -1,15 +1,18 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useState } from 'react';
-import { decodeStatementBytes } from '../../lib/statement-decode';
+import { useCallback, useEffect, useState } from 'react';
+import {validateStatement} from '../../lib/strict-statement';
 import { listJurisdictions } from '../../lib/jurisdictions';
 import AccountNumbers from './AccountNumbers';
 
 type Entry = { transaction_id: string; date: string; amount_cents: number; currency: string; counterparty: string; description: string; category_code: string; category_name: string; vat_treatment: string; vat_rate: number | null; status: string; document_ids: string[] };
 type Exception = { code: string; severity: 'HIGH' | 'MEDIUM' | 'LOW'; transaction_id: string | null; message: string; suggested_action: string };
 type PackView = {
+  signed_journal_csv?:string;
+  balance?:{controls:{account:string;statement:string;currency:string;minor:string;closing:string;count:string;reference:string}[];balanced:boolean;taxReviewed:boolean;holds:string[];tax_review:string[];sources:string[];proposed_csv:string;review_reference:string;local_references:Record<string,string>};
   error?: string;
+  continuity?:{prior:string|null,baseline:string,holds:string[],carried:{origin:string,id:string,code:string,status:string}[]};
   record: { pack_id: string; company_id: string; status: string; version: number; revision: number; expires_at: number; answers?: Record<string, { note: string; document_ids: string[]; confirm_duplicate: boolean }>; signoff?: { by: string; at: number; note: string } };
   pack: {
     pack_hash: string;
@@ -69,9 +72,11 @@ function money(cents: number, currency = '') {
 
 export default function PacksPage() {
   const [companyId, setCompanyId] = useState('');
+  useEffect(()=>{void fetch('/api/account/session',{cache:'no-store'}).then(r=>r.json()).then(v=>{if(v.authenticated&&v.company_id)setCompanyId(old=>old||v.company_id)}).catch(()=>{})},[]);
   const [list, setList] = useState<PackMeta[]>([]);
   const [docs, setDocs] = useState<Doc[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [receipt,setReceipt]=useState('');
   const [view, setView] = useState<PackView | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -83,27 +88,12 @@ export default function PacksPage() {
 
   const [pdfNotes, setPdfNotes] = useState<string[]>([]);
 
-  // A CSV is read in the browser. A PDF goes to the server once, comes back as CSV text, and is not stored.
   const readStatementFile = (file: File) => run(async () => {
-    setPdfNotes([]);
-    if (/\.pdf$/i.test(file.name)) {
-      const data = new FormData();
-      data.set('company_id', companyId);
-      data.set('file', file);
-      const response = await fetch('/api/statement-text', { method: 'POST', body: data });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.error || 'The PDF could not be read. Download the CSV from internet banking instead.');
-      setForm(prev => ({
-        ...prev,
-        csv_text: body.csv_text,
-        opening_balance: prev.opening_balance || (body.hints?.opening_balance ? String(body.hints.opening_balance) : ''),
-        closing_balance: prev.closing_balance || (body.hints?.closing_balance ? String(body.hints.closing_balance) : '')
-      }));
-      setPdfNotes([...(body.warnings || []), ...(body.hints?.opening_balance || body.hints?.closing_balance ? ['The start and end balances were taken from the PDF. Check them against the statement.'] : [])]);
-    } else {
-      const { text } = decodeStatementBytes(new Uint8Array(await file.arrayBuffer()));
-      setForm(prev => ({ ...prev, csv_text: text }));
-    }
+    setForm(prev=>({...prev,csv_text:''}));
+    if(!/\.csv$/i.test(file.name)||file.size>2000000||!['','text/csv','text/plain','application/vnd.ms-excel'].includes(file.type))throw Error('Select a UTF-8 CSV up to 2 MB.');
+    const csv_text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    validateStatement(csv_text);
+    setForm(prev=>({...prev,csv_text}));
     setFileName(file.name);
   });
 
@@ -129,9 +119,9 @@ export default function PacksPage() {
   const post = (url: string, payload: Record<string, unknown>, method = 'POST') => call(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ company_id: companyId, ...payload }) });
 
   const refresh = useCallback(() => run(async () => {
-    const [packs, documents] = await Promise.all([call(`/api/review-packs?${q()}`), call(`/api/review-packs/documents?${q()}`)]);
+    const packs = await call(`/api/review-packs?${q()}`);
     setList(packs.packs || []);
-    setDocs(documents.documents || []);
+    setDocs([]);
     setLoaded(true);
   }), [companyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -175,7 +165,7 @@ export default function PacksPage() {
         <Link href="/" className="pr-brand" aria-label="Finbuks home"><span className="pr-logo" aria-hidden="true">F</span><span>Finbuks <em>Saved review packs</em></span></Link>
       </header>
       <section className="pr-body" id="content">
-        <h1>Saved review packs</h1>
+        <h1>Saved review packs</h1><Link href="/prepare">Prepare a statement with balancing evidence</Link>
         <p className="pr-lead">Your bank statement, sorted and checked for your accountant. Nothing is posted to your accounts.</p>
 
         <div className="pr-form pr-oneperrow">
@@ -211,15 +201,17 @@ export default function PacksPage() {
           <label>Balance at the start <span className="pr-hint">(optional, fill in both balances or neither)</span><input inputMode="decimal" value={form.opening_balance} onChange={e => setForm({ ...form, opening_balance: e.target.value })} /></label>
           <label>Balance at the end<input inputMode="decimal" value={form.closing_balance} onChange={e => setForm({ ...form, closing_balance: e.target.value })} /></label>
           <label className="pr-check"><input type="checkbox" checked={form.vat_registered} onChange={e => setForm({ ...form, vat_registered: e.target.checked })} />The company is registered for VAT</label>
-          <label className="pr-wide">Bank statement (CSV file from your bank, or a PDF statement)
-            <input type="file" accept=".csv,text/csv,text/plain,.pdf,application/pdf" onChange={e => { const f = e.target.files?.[0]; if (f) readStatementFile(f); }} />
-            <span className="pr-hint">{fileName ? `Chosen: ${fileName}` : 'CSV works best. PDF must be text, not a scan. No Excel.'}</span>
+          <label className="pr-wide">Bank statement (UTF-8 CSV)
+            <input type="file" accept=".csv,text/csv,text/plain" onChange={e => { const f = e.target.files?.[0]; if (f) readStatementFile(f); }} />
+            <span className="pr-hint">{fileName ? `Chosen: ${fileName}` : 'CSV only, up to 2 MB.'}</span>
           </label>
           {pdfNotes.length > 0 && <div className="pr-callout pr-wide" role="status"><p><strong>Read from a PDF.</strong> Check this before you rely on the pack:</p><ul>{pdfNotes.map(n => <li key={n}>{n}</li>)}</ul></div>}
           <button className="pr-button" type="submit" disabled={busy || !form.csv_text}>{busy ? 'Working…' : 'Create and save pack'}</button>
         </form>
 
         <h2>Saved packs</h2>
+        <p>Keep your own archive. Retain the bank originals separately. Detailed work covers this and the previous UTC month. Earlier imports are immediately due for export. Download each revision and confirm it by selecting the saved JSON. Unconfirmed exports are held for follow-up. Your browser sends only its checksum. Confirming allows removal after the working window. Request a hold before disputing a close.</p>
+        <p role="status">{receipt}</p>
         {!loaded && <p className="pr-note">Enter the company ID above and choose Load saved packs.</p>}
         {loaded && list.length === 0 && <p className="pr-note">No saved packs for this company yet. Create one above.</p>}
         {list.length > 0 && (
@@ -234,7 +226,19 @@ export default function PacksPage() {
                     <td data-label="Version">{p.version}</td>
                     <td data-label="Status">{PACK_STATUS[p.status] || humanise(p.status)}</td>
                     <td data-label="Ready">{p.readiness_percent}%</td>
-                    <td><button className="pr-button pr-secondary" onClick={() => open(p.pack_id)} aria-label={`Open the pack for ${p.period.start} to ${p.period.end}, version ${p.version}`}>Open</button></td>
+                    <td><button className="pr-button pr-secondary" onClick={() => open(p.pack_id)} aria-label={`Open the pack for ${p.period.start} to ${p.period.end}, version ${p.version}`}>Open</button>
+                      <a href={`/api/review-packs/${p.pack_id}?${q('&format=archive')}`}>Download workpaper</a>
+                      <label>Confirm my archived copy<input type="file" accept=".json" onChange={e=>{
+                        const file=e.target.files?.[0];if(!file)return;
+                        setReceipt('');
+                        void run(async()=>{
+                          if(file.size>32000000)throw Error('Select the exported Finbuks JSON file.');
+                          const bytes=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+                          const archive_hash=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
+                          await post('/api/review-packs/'+p.pack_id,{action:'confirm_archive',archive_hash});
+                          setReceipt('Archive confirmed for '+p.period.end+' version '+p.version);
+                        });
+                      }}/></label></td>
                   </tr>
                 ))}
               </tbody>
@@ -243,8 +247,7 @@ export default function PacksPage() {
         )}
 
         <h2>Receipts and invoices</h2>
-        <label className="pr-hint" htmlFor="receipt-file">PDF, PNG or JPG, up to 25 MB. With real data, a file waits until a different person clears it.</label>
-        <div className="pr-fileline"><input id="receipt-file" type="file" accept=".pdf,.png,.jpg,.jpeg" disabled={!companyId || busy} onChange={e => { upload(e.target.files?.[0]); e.target.value = ''; }} /></div>
+        <p>Receipt uploads are closed. Only existing verified evidence may be linked.</p>
         {loaded && docs.length === 0 && <p className="pr-note">No receipts uploaded yet.</p>}
         {docs.length > 0 && <ul className="pr-list">{docs.map(d => <li key={d.document_id}>{d.filename} <span className="pr-pill pr-low">{DOC_STATUS[d.status] || humanise(d.status)}</span>{readSummary(d) && <span className="pr-hint"> {readSummary(d)}</span>}</li>)}</ul>}
 
@@ -311,6 +314,20 @@ export default function PacksPage() {
               </ul>
             )}
 
+            {view.balance&&<section>
+              {view.continuity&&<section><h2>Previous month</h2>
+               <p>{view.continuity.holds.join(' / ')||(view.continuity.prior?'Matched to the signed prior close':'Opening reference '+view.continuity.baseline)}</p>
+               {view.continuity.carried.map((item,i)=><p key={i}>{item.origin} / {item.id} — {item.code} ({item.status}). Review only, no new posting.</p>)}</section>}
+              <h2>Statement controls</h2><p>{view.balance.balanced?'Balanced':'Held for review'} · {view.balance.taxReviewed?'Tax reference supplied':'Tax evidence missing'}</p>
+              <p>{view.balance.holds.slice(0,10).join(' · ')}</p>
+              <p>{view.balance.tax_review.join(' · ')}</p>
+              {view.balance.controls.map(c=><p key={c.reference}>{c.account||'Account'} · {c.statement||c.reference} · {c.currency} opening {c.minor}, closing {c.closing}, count {c.count} (minor units)</p>)}
+              <p>Review reference {view.balance.review_reference}</p>
+              {Object.entries(view.balance.local_references).map(([k,v])=><p key={k}>{k} — {v}</p>)}
+              {view.balance.sources.map(u=><a key={u} href={u} rel="noreferrer" target="_blank">Authority source ↗ </a>)}
+              {view.balance.proposed_csv&&<details><summary>Review proposed split entries and FX evidence</summary><pre style={{overflow:'auto'}}>{view.balance.proposed_csv}</pre></details>}
+              {view.signed_journal_csv&&<a href={'/api/review-packs/'+encodeURIComponent(view.record.pack_id)+'?'+q('&format=approved_csv')}>Download signed-off journal CSV</a>}
+            </section>}
             <h2>Proposed journal <span className="pr-hint">({view.journal.balanced ? 'adds up' : 'DOES NOT ADD UP'})</span></h2>
             <p className="pr-note">{view.journal.notice}</p>
             <div className="pr-scroll">
@@ -324,7 +341,7 @@ export default function PacksPage() {
             </div>
             <div className="pr-actions"><a className="pr-button pr-secondary pr-linkbutton" href={`/api/review-packs/${view.record.pack_id}?${q('&format=journal_csv')}`}>Download the journal as a spreadsheet</a></div>
 
-            {view.options.signoff_enabled && open_ && <SignOff pack={view} disabled={busy} onSign={payload => act('sign_off', payload)} />}
+            {view.options.signoff_enabled && view.balance?.balanced && view.balance.taxReviewed && open_ && <SignOff pack={view} disabled={busy} onSign={payload => act('sign_off', payload)} />}
           </section>
         )}
 
@@ -346,7 +363,7 @@ function QuestionRow({ item, entry, saved, docs, disabled, onAnswer }: { item: {
       <div className="pr-actions pr-tight">
         <input aria-label={`Your answer about ${who}`} placeholder="Your answer" value={note} onChange={e => setNote(e.target.value)} className="pr-grow" />
         <select aria-label={`Receipt for ${who}`} value={doc} onChange={e => setDoc(e.target.value)}><option value="">No receipt</option>{docs.map(d => <option key={d.document_id} value={d.document_id}>{d.filename}{d.extracted?.total_cents != null ? ` (${(d.extracted.total_cents / 100).toFixed(2)})` : ''}</option>)}</select>
-        <button className="pr-button" disabled={disabled || (!note && !doc)} onClick={() => onAnswer({ note, document_ids: doc ? [doc] : [] })}>Send answer</button>
+        <button className="pr-button" disabled={disabled || (!note && !doc)} onClick={() => onAnswer({ note, ...(doc?{document_ids:[doc]}:{}) })}>Send answer</button>
         <button className="pr-button pr-secondary" disabled={disabled} onClick={() => onAnswer({ confirm_duplicate: true })}>This is not a duplicate</button>
       </div>
     </div>
@@ -380,7 +397,7 @@ function CorrectionRow({ entry, saved, options, disabled, onCorrect }: { entry: 
 
 function SignOff({ pack, disabled, onSign }: { pack: PackView; disabled: boolean; onSign: (p: Record<string, unknown>) => void }) {
   const [note, setNote] = useState('');
-  const ready = pack.pack.summary.accountant_ready;
+  const ready = pack.pack.summary.accountant_ready && !pack.continuity?.carried.length;
   return (
     <div className="pr-callout pr-signoff">
       <p><strong>Accountant sign-off.</strong> This records who accepted this exact version (code {pack.pack.pack_hash.slice(0, 12)}) and locks it. It posts nothing.</p>

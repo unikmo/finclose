@@ -12,34 +12,34 @@ function dayNumber(iso: string): number {
   return Math.floor(Date.parse(`${iso}T00:00:00Z`) / 86_400_000);
 }
 
-export function unreconciledIds(transactions: NormalisedBankTransaction[], ledger: LedgerLine[]): string[] {
-  const used = new Set<string>();
-  const missing: string[] = [];
-  const ordered = [...transactions].sort((a, b) => a.date.localeCompare(b.date) || a.transaction_id.localeCompare(b.transaction_id));
-  for (const tx of ordered) {
-    let best: LedgerLine | null = null;
-    let bestGap = Infinity;
-    for (const line of ledger) {
-      if (used.has(line.ledger_id) || line.amount_cents !== tx.amount_cents || line.currency !== tx.currency) continue;
-      const gap = Math.abs(dayNumber(line.date) - dayNumber(tx.date));
-      if (gap <= MAX_DAYS_APART && gap < bestGap) {
-        best = line;
-        bestGap = gap;
-      }
-    }
-    if (best) used.add(best.ledger_id);
-    else missing.push(tx.transaction_id);
-  }
-  return missing;
+// Match only mutually unique candidates. Neither file ordering nor duplicate IDs break ties.
+function allocation(bank:NormalisedBankTransaction[], ledger:LedgerLine[]){
+ const index=new Map<string,number[]>(), ids=new Set<string>(),duplicate=new Set<string>();
+ const key=(currency:string,amount:number,day:number)=>[currency,amount,day].join('/');
+ ledger.forEach((l,i)=>{
+   if(ids.has(l.ledger_id))duplicate.add(l.ledger_id);
+   ids.add(l.ledger_id);
+   const k=key(l.currency,l.amount_cents,dayNumber(l.date));
+   const candidates=index.get(k)||[];
+   if(candidates.length<2)candidates.push(i);
+   index.set(k,candidates);
+ });
+ const claims=new Map<number,number>(), used=new Set<number>();
+ const candidates=bank.map(t=>{
+   const rows:number[]=[];
+   for(let offset=-MAX_DAYS_APART;offset<=MAX_DAYS_APART;offset++){
+     for(const i of index.get(key(t.currency,t.amount_cents,dayNumber(t.date)+offset))||[]){
+       claims.set(i,(claims.get(i)||0)+1); rows.push(i);
+     }
+   }
+   return rows;
+ });
+ const missing=bank.filter((_,i)=>{
+   const [j]=candidates[i];
+   if(candidates[i].length!==1||claims.get(j)!==1||!ledger[j].ledger_id||duplicate.has(ledger[j].ledger_id))return true;
+   used.add(j);return false;
+ }).map(t=>t.transaction_id);
+ return {missing,extra:ledger.filter((_,i)=>!used.has(i))};
 }
-
-export function ledgerOnlyLines(transactions: NormalisedBankTransaction[], ledger: LedgerLine[]): LedgerLine[] {
-  const matchedBank = new Set(unreconciledIds(transactions, ledger));
-  const bank = transactions.filter(tx => !matchedBank.has(tx.transaction_id));
-  const remaining = [...ledger];
-  for (const tx of bank) {
-    const index = remaining.findIndex(l => l.amount_cents === tx.amount_cents && l.currency === tx.currency && Math.abs(dayNumber(l.date) - dayNumber(tx.date)) <= MAX_DAYS_APART);
-    if (index >= 0) remaining.splice(index, 1);
-  }
-  return remaining; // posted in the ledger, but not on the statement
-}
+export function unreconciledIds(bank:NormalisedBankTransaction[],ledger:LedgerLine[]){return allocation(bank,ledger).missing}
+export function ledgerOnlyLines(bank:NormalisedBankTransaction[],ledger:LedgerLine[]){return allocation(bank,ledger).extra}

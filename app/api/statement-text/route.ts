@@ -1,3 +1,4 @@
+import {productionGuard} from '../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { statusFor } from '../../../lib/finclose-backend';
 import { authorisePackCall, httpError } from '../../../lib/pack-route-support';
@@ -15,6 +16,8 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 // and the malware scanner when one is configured. In real-data mode a scanner that cannot say
 // CLEAN stops the read, the same rule as for receipts.
 export async function POST(req: NextRequest) {
+  const denied=await productionGuard('statement-text',req);
+  if(denied)return denied;
   try {
     const declared = Number(req.headers.get('content-length') || 0);
     if (declared > FINANCIAL_UPLOAD_SECURITY.max_bytes + 100_000) throw httpError('file exceeds the 25 MB upload limit', 413);

@@ -1,8 +1,6 @@
 import crypto from 'node:crypto';
 import * as XLSX from 'xlsx';
-import { cert, getApps, initializeApp } from 'firebase-admin/app';
-import { getDatabase } from 'firebase-admin/database';
-import { getStorage } from 'firebase-admin/storage';
+import { tree,bucket } from './host-store';
 import { NextRequest } from 'next/server';
 import { validateFinancialUpload } from './file-security';
 import { registerProductionCompany } from './production-ledger';
@@ -25,35 +23,12 @@ export const COUNTRIES: Country[] = [
   { code: 'CM', name: 'Cameroon', currency: 'XAF', timezone: 'Africa/Douala', countryRequirements: [['niu','NIU','YES','Taxpayer identifier'],['cnps_employer_number','CNPS employer number','CONDITIONAL','Required when payroll enabled']] }
 ];
 
-const DEFAULT_DATABASE_URL = 'https://theantibalcony-default-rtdb.europe-west1.firebasedatabase.app/';
-
 export function getCountry(code: string) {
   return COUNTRIES.find(c => c.code === code.toUpperCase());
 }
 
-function serviceAccount() {
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON is not configured');
-  const parsed = JSON.parse(raw);
-  if (parsed.private_key) parsed.private_key = String(parsed.private_key).replace(/\\n/g, '\n');
-  return parsed;
-}
-
-export function firebaseApp() {
-  if (getApps().length) return getApps()[0];
-  const account = serviceAccount();
-  return initializeApp({
-    credential: cert({ projectId: account.project_id, clientEmail: account.client_email, privateKey: account.private_key }),
-    databaseURL: process.env.FIREBASE_DATABASE_URL || DEFAULT_DATABASE_URL,
-    storageBucket: process.env.FIREBASE_STORAGE_BUCKET || undefined
-  });
-}
-
-export function realtimeDatabase() { return getDatabase(firebaseApp()); }
-export function storageBucket() {
-  if (!process.env.FIREBASE_STORAGE_BUCKET) throw new Error('FIREBASE_STORAGE_BUCKET is not configured');
-  return getStorage(firebaseApp()).bucket(process.env.FIREBASE_STORAGE_BUCKET);
-}
+export function realtimeDatabase(){return tree}
+export function storageBucket(){return bucket}
 
 export function assertLabToken(req: NextRequest) {
   const expected = process.env.FINCLOSE_LAB_TOKEN;

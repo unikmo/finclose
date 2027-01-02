@@ -2,11 +2,13 @@ import crypto from 'node:crypto';
 
 // Bank-statement CSV intake: turns an exported statement into normalised,
 // signed transactions the preparation engines can work with. Pure functions,
-// no I/O and no Firebase, so the whole module is unit-testable. Money is held
+// no I/O and no database, so the whole module is unit-testable. Money is held
 // in integer cents throughout; floats are never used for amounts.
 
 export type NormalisedBankTransaction = {
   transaction_id: string;
+  account_id?:string;
+  statement_id?:string;
   date: string; // YYYY-MM-DD
   amount_cents: number; // inflow positive, outflow negative
   currency: string;
@@ -34,6 +36,8 @@ export type IntakeResult = {
 // Order matters: for each field the first alias found in the header wins, so a plain "date" beats
 // "started date". How well each bank's headers are sourced is recorded in docs/bank-formats.md.
 const HEADER_ALIASES: Record<string, string[]> = {
+  account_id:['accountid','bankaccountid'],
+  statement_id:['statementid','bankstatementid'],
   date: ['date', 'bookingdate', 'transactiondate', 'valuedate', 'postingdate', 'kuupaev', 'buchungstag', 'datum', 'booked', 'completeddate', 'createdutc', 'created'],
   date_alt: ['starteddate'], // used when the main date cell is empty, e.g. a Revolut row that is still pending,
   description: ['description', 'details', 'memo', 'narrative', 'text', 'selgitus', 'verwendungszweck', 'buchungstext', 'paymentdetails'],
@@ -198,6 +202,10 @@ function normaliseText(value: string): string {
   return value.replace(/\s+/g, ' ').trim();
 }
 
+export function columnKind(label:string){
+ const key=normaliseHeader(label);
+ return Object.keys(HEADER_ALIASES).find(k=>HEADER_ALIASES[k].includes(key));
+}
 function mapColumns(header: string[]): Record<string, number> {
   const normalised = header.map(normaliseHeader);
   const mapping: Record<string, number> = {};
@@ -301,7 +309,10 @@ export function parseBankStatementCsv(input: string, options: IntakeOptions = {}
     }
     if (cents === null) { result.rejected.push({ row: rowNumber, reason: 'unreadable amount', raw }); continue; }
     // A fee column (Revolut, Stripe) is money leaving separately from the amount, so it becomes its own outgoing row.
+    const account_id=cell('account_id'),statement_id=cell('statement_id');
+    const scope=account_id||statement_id?JSON.stringify([account_id,statement_id]):'';
     const feeRaw = columns.fee === undefined ? null : parseAmountToCents(cell('fee'));
+    if(columns.fee!==undefined&&cell('fee').trim()&&feeRaw===null){result.rejected.push({row:rowNumber,reason:'unreadable fee',raw});continue}
     const feeCents = feeRaw ? -Math.abs(feeRaw) : 0;
     if (cents === 0 && feeCents === 0) { result.rejected.push({ row: rowNumber, reason: 'zero amount', raw }); continue; }
 
@@ -318,7 +329,7 @@ export function parseBankStatementCsv(input: string, options: IntakeOptions = {}
     ];
     for (const piece of pieces) {
       // Two genuinely identical payments on one day get distinct ids via the occurrence index.
-      const identity = [dateResult.iso, piece.cents, currency, counterparty.toLowerCase(), piece.description.toLowerCase(), reference.toLowerCase()].join('|') + piece.suffix;
+      const identity = [dateResult.iso, piece.cents, currency, counterparty.toLowerCase(), piece.description.toLowerCase(), reference.toLowerCase()].join('|') + piece.suffix + scope;
       const occurrence = (identicalCounts.get(identity) || 0) + 1;
       identicalCounts.set(identity, occurrence);
       const transactionId = `tx_${crypto.createHash('sha256').update(`${identity}|${occurrence}`).digest('hex').slice(0, 20)}`;
@@ -326,9 +337,10 @@ export function parseBankStatementCsv(input: string, options: IntakeOptions = {}
 
       // Same day, amount and text twice is flagged for a human, never silently dropped.
       const duplicateKey = [dateResult.iso, piece.cents, currency, (counterparty + piece.description).toLowerCase().replace(/[^a-z0-9]/g, '')].join('|');
-      const seen = (seenCounts.get(duplicateKey) || 0) + 1;
-      seenCounts.set(duplicateKey, seen);
-      if (seen === 1) firstSeen.set(duplicateKey, transactionId);
+      const scopedKey=duplicateKey+scope;
+      const seen = (seenCounts.get(scopedKey) || 0) + 1;
+      seenCounts.set(scopedKey, seen);
+      if (seen === 1) firstSeen.set(scopedKey, transactionId);
 
       result.transactions.push({
         transaction_id: transactionId,
@@ -339,7 +351,8 @@ export function parseBankStatementCsv(input: string, options: IntakeOptions = {}
         counterparty,
         reference,
         source_row: rowNumber,
-        possible_duplicate_of: seen > 1 ? firstSeen.get(duplicateKey) || null : null
+        ...(scope?{account_id,statement_id}:{}),
+        possible_duplicate_of: seen > 1 ? firstSeen.get(scopedKey) || null : null
       });
     }
   }

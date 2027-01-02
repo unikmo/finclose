@@ -5,7 +5,8 @@ export const solutionDirectory = [
   { path: 'germany', title: 'Germany' },
   { path: 'uk', title: 'United Kingdom' },
   { path: 'cross-border', title: 'Cross-Border EU' },
-  { path: 'partners', title: 'Accounting partners' }
+  { path: 'partners', title: 'Accounting Firms' },
+  {"path":"usa","title":"United States"},{"path":"georgia","title":"Georgia (country)"},{"path":"solo-freelance","title":"Solo & freelance"},{"path":"small-business","title":"Small businesses"},{"path":"steuerberater","title":"Steuerberater"}
 ] as const;
 
 export type SolutionPath = typeof solutionDirectory[number]['path'];
@@ -25,6 +26,153 @@ type Solution = {
 };
 
 export const solutions: Record<SolutionPath, Solution> = {
+
+  "usa": {
+    "eyebrow": "United States",
+    "headline": "US sales tax and payout prep for small businesses",
+    "subheadline": "A Stripe deposit can hide refunds, fees and tax collected for several states. Rebuild the payout before your accountant reviews the sales tax liability.",
+    "cta": "Inspect a sample payout",
+    "href": "#sample-preview",
+    "tags": [
+      "Bank deposits",
+      "Marketplace sales",
+      "Sales tax review"
+    ],
+    "strengths": [
+      {
+        "title": "Start with gross sales",
+        "description": "Tie the processor statement to the bank deposit. Keep fees and refunds on separate lines so a net payout never stands in for revenue."
+      },
+      {
+        "title": "Separate facilitator sales",
+        "description": "Identify which orders a marketplace handled. Keep exemption certificates and destination evidence with the transactions your reviewer needs to check."
+      },
+      {
+        "title": "Explain the balance",
+        "description": "Compare tax collected with remittances. The pilot checks narrow retail examples for Texas, Massachusetts and Michigan. Local rates and nexus require evidence."
+      }
+    ],
+    "caveat": "The sample uses illustrative data. No nationwide tax determination, filing or QuickBooks posting.",
+    "partnerTitle": "Review this workflow with your accounting firm",
+    "partnerBody": "Bring a sample month to a practice demo. Agree on the evidence your reviewer needs and who will approve the entries."
+  },
+  "georgia": {
+    "eyebrow": "Georgia (country)",
+    "headline": "Month-end prep for businesses in Georgia",
+    "subheadline": "Paid in dollars but settled in lari? Document the invoice, conversion date and bank charges behind each GEL deposit.",
+    "cta": "See how a payout breaks down",
+    "href": "#sample-preview",
+    "tags": [
+      "Georgia",
+      "GEL settlement",
+      "Currency evidence"
+    ],
+    "strengths": [
+      {
+        "title": "Keep both amounts",
+        "description": "Retain the invoice currency and the actual lari received. A conversion at the bank and an intermediary charge can explain different parts of the gap."
+      },
+      {
+        "title": "Document the rate",
+        "description": "The private pilot retrieves dated National Bank of Georgia quotes. A missing quote stays open for review. Your accountant decides which rate applies."
+      },
+      {
+        "title": "Flag the VAT question",
+        "description": "Separate ordinary domestic sales from exported services and special cases. Share the contract and customer location before deciding VAT treatment."
+      }
+    ],
+    "caveat": "The sample illustrates reconciliation. Georgian filing and native local ledger imports are unavailable.",
+    "partnerTitle": "Review this workflow with your accounting firm",
+    "partnerBody": "Bring a sample month to a practice demo. Agree on the evidence your reviewer needs and who will approve the entries."
+  },
+  "solo-freelance": {
+    "eyebrow": "Solo & freelance",
+    "headline": "Month-end bookkeeping prep for freelancers",
+    "subheadline": "Explain short payments, find missing subscription receipts and separate personal purchases before sending records to your accountant.",
+    "cta": "Walk through a sample payment",
+    "href": "#sample-preview",
+    "tags": [
+      "Client invoices",
+      "Subscription receipts",
+      "Mixed spending"
+    ],
+    "strengths": [
+      {
+        "title": "Explain the short payment",
+        "description": "Compare what the client owed with the payout statement. Keep processor charges separate from unpaid invoice balances."
+      },
+      {
+        "title": "Find the right receipt",
+        "description": "Use the date and merchant to locate a subscription renewal. Flag the charge if the invoice still sits in another inbox."
+      },
+      {
+        "title": "Mark private spending",
+        "description": "Identify mixed-use expenses for your accountant. Leave the deductible share open until you can document it."
+      }
+    ],
+    "caveat": "Explore the example without uploading client files. Your advisor decides deductibility.",
+    "partnerTitle": "Review this workflow with your accounting firm",
+    "partnerBody": "Bring a sample month to a practice demo. Agree on the evidence your reviewer needs and who will approve the entries."
+  },
+  "small-business": {
+    "eyebrow": "Small businesses",
+    "headline": "Month-end prep for small business teams",
+    "subheadline": "Reconcile store payouts, supplier bills and recurring debits. Give each open item an owner before the monthly review.",
+    "cta": "Explore a sample close",
+    "href": "#sample-preview",
+    "tags": [
+      "Store payouts",
+      "Supplier evidence",
+      "Recurring debits"
+    ],
+    "strengths": [
+      {
+        "title": "Reconcile sales channels",
+        "description": "Compare gross orders, refunds and fees across payout batches. Mark settlement delays so the next month starts with a clear carryover."
+      },
+      {
+        "title": "Resolve missing bills",
+        "description": "Group missing supplier invoices by purchaser. Record the business purpose while the team still remembers the purchase."
+      },
+      {
+        "title": "Catch duplicate charges",
+        "description": "Check repeated charges against subscriptions and supplier invoices. Ask the purchaser to confirm whether two similar payments were intentional."
+      }
+    ],
+    "caveat": "The example uses sample records. Your reviewer approves entries and handles filings.",
+    "partnerTitle": "Review this workflow with your accounting firm",
+    "partnerBody": "Bring a sample month to a practice demo. Agree on the evidence your reviewer needs and who will approve the entries."
+  },
+  "steuerberater": {
+    "eyebrow": "Steuerberater",
+    "headline": "Monatsabschluss vorbereiten für Steuerkanzleien",
+    "subheadline": "Bündeln Sie fehlende Belege und ungeklärte Sammelzahlungen je Mandat. So bleiben weniger Rückfragen für die fachliche Prüfung.",
+    "cta": "Kanzleidemo anfragen",
+    "href": "/accounting-firms#practice-demo",
+    "tags": [
+      "Mandantenbelege",
+      "Zahlungsabgleich",
+      "Fachliche Freigabe"
+    ],
+    "strengths": [
+      {
+        "title": "Fehlende Belege bündeln",
+        "description": "Ordnen Sie jedem offenen Umsatz Datum, Betrag und Zahlungsempfänger zu. So kann der Mandant die fehlenden Rechnungen gesammelt nachreichen."
+      },
+      {
+        "title": "Sammelzahlungen auflösen",
+        "description": "Vergleichen Sie Bruttoumsätze, Erstattungen und Gebühren mit der Auszahlung. Halten Sie Differenzen zum Bankumsatz getrennt fest."
+      },
+      {
+        "title": "Steuerfälle prüfen",
+        "description": "Kennzeichnen Sie mögliche Fälle nach § 13b UStG. Ihre Kanzlei entscheidet über Kontierung, Steuerschlüssel und Freigabe."
+      }
+    ],
+    "caveat": "Bitte nur Beispieldaten verwenden. Ein direkter DATEV-Import ist nicht bestätigt.",
+    "partnerTitle": "199 € monatlich für zehn Mandate",
+    "partnerBody": "Jedes weitere Mandat kostet 15 € im Monat. Das Anfrageformular ist auf Englisch."
+  }
+,
   'e-residency': {
     eyebrow: 'OÜ founders',
     headline: 'Month-end prep for e-Residency founders',
@@ -50,8 +198,8 @@ export const solutions: Record<SolutionPath, Solution> = {
     tags: ['Germany', 'Lexoffice', 'sevDesk', 'DATEV'],
     strengths: [
       { title: 'Bank, payout and receipts', description: 'Gather statements, payouts and invoices before adviser review.' },
-      { title: 'Reverse-charge checks', description: 'Flag §13b items with evidence attached. Your adviser decides treatment.' },
-      { title: 'GoBD-aligned exports', description: 'Hand over journals, evidence and an audit trail without migrating the ledger.' }
+      { title: 'Reverse-charge checks', description: 'Collect evidence for your adviser to check §13b treatment.' },
+      { title: 'Evidence for GoBD review', description: 'Hand over journals, evidence and an audit trail without migrating the ledger.' }
     ],
     partnerTitle: 'For Steuerberater teams',
     partnerBody: 'Triage client packs, reverse-charge questions and missing receipts before sign-off.',
@@ -90,20 +238,24 @@ export const solutions: Record<SolutionPath, Solution> = {
     caveat: 'A preset is a workflow choice, not a tax jurisdiction.'
   },
   partners: {
-    eyebrow: 'Accounting practices',
-    headline: 'Exception queue for accounting partners',
-    subheadline: 'Prepare each client pack so your team reviews exceptions and keeps sign-off.',
-    cta: 'Talk to us about a partner practice →',
-    href: '/contact?topic=partners',
-    tags: ['Multi-client queue', 'Partner sign-off', '20% referral share'],
+    eyebrow: 'Practice demo',
+    headline: 'Month-end prep for accounting firms & Steuerberater',
+    subheadline: 'Turn each client’s shoebox of receipts into a review pack. Your team works through one exception queue and keeps final sign-off.',
+    cta: 'Request a practice demo →',
+    href: '#practice-demo',
+    tags: ['Multi-client queue', 'Evidence requests', 'Partner sign-off'],
     strengths: [
-      { title: 'Client exception queue', description: 'See which packs are ready and which still need evidence or matching.' },
-      { title: 'Firm keeps sign-off', description: 'Your team decides treatment. Nothing posts to the external ledger.' },
-      { title: 'Referral share', description: 'Referring practices can receive a 20% recurring share, subject to agreement.' }
+      { title: 'Collect missing receipts', description: 'Match each client’s statements to documents. Group the missing receipts into one request for that client.' },
+      { title: 'Review exceptions', description: 'See which clients need attention. Check unmatched payouts, missing invoices and tax questions before closing the month.' },
+      { title: 'Keep final sign-off', description: 'Your reviewer approves the proposed entries. Your firm keeps its ledger and controls posting and filing.' }
     ],
-    partnerTitle: 'Start with one conversation',
-    partnerBody: 'Tell us client count, ledger and bottleneck before any paid engagement.',
-    caveat: 'Commercial terms are agreed in writing before activation.',
+    partnerTitle: '€199 per month for 10 client entities',
+    partnerBody: 'Each additional entity costs €15 per month. Referring firms can receive a 20% recurring share, subject to written agreement.',
+    caveat: 'Use sample records for the demo. Leave client data out of your request.',
     partnerCta: true
   }
 };
+
+export function canonicalSolution(path: SolutionPath) {
+  return path === 'partners' ? 'accounting-firms' : path === 'e-residency' ? 'e-residency-accounting' : path;
+}

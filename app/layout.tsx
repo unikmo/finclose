@@ -1,3 +1,4 @@
+const preview = process.env.NEXT_PUBLIC_FINBUKS_PREVIEW === '1';
 import type { Metadata } from 'next';
 import './globals.css';
 import './service-start.css';
@@ -12,10 +13,10 @@ import { sourceSans, sourceSerif } from './fonts';
 export const metadata: Metadata = {
   metadataBase: new URL('https://finbuks.com'),
   title: {
-    default: 'Finbuks — AI Month-End Prep Layer for EU Accounting',
+    default: 'Finbuks — AI Month-End Prep Layer for Freelancers, Solo Founders & Small Businesses',
     template: '%s | Finbuks'
   },
-  description: 'Month-end prep for EU accounting. Humans review only the exceptions.',
+  description: 'Finbuks sits on top of your existing ledger. Match payments to receipts, flag exceptions and send your accountant a pack for sign-off.',
   icons: {
     icon: [{ url: '/icon.png', type: 'image/png' }],
     shortcut: '/icon.png',
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" className={`${sourceSerif.variable} ${sourceSans.variable}`}>
       <body className={sourceSans.className}>
+        {preview && <aside className="preview-note">Public preview · Accounts, uploads and payments are closed. <a href="/how-it-works#sample-preview">Try the sample</a></aside>}
         {children}
         <SiteFooter />
       </body>

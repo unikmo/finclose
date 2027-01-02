@@ -119,7 +119,7 @@ export default function ServiceOnboarding({ serviceKey }: { serviceKey: string }
 
   const profile = useMemo(() => profiles.find(p => p.key === serviceKey) || null, [profiles, serviceKey]);
   const companyInitializationRequired = serviceKey !== 'balance-books';
-  const managedRealDataAccount = Boolean(user?.auth_mode === 'FIREBASE_AUTH_SESSION');
+  const managedRealDataAccount = Boolean(user?.auth_mode === 'HOST_ACCOUNT_SESSION');
   const accountComplete = Boolean(user && (!managedRealDataAccount || user.email_verified === true));
   const companyComplete = Boolean(accountComplete && (!companyInitializationRequired || deployment?.company_id));
   const historyComplete = Boolean(deployment && (deployment.history_status === 'RECEIVED' || deployment.history_status === 'NOT_APPLICABLE_NEW_COMPANY'));

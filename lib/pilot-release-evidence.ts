@@ -62,7 +62,7 @@ export function pilotReleaseEvidenceStatus(
  * Deterministic JSON serialization with recursively sorted object keys.
  *
  * The certification evidence hash is computed once when the report is written
- * and recomputed when it is read back to verify integrity. Firebase Realtime
+ * and recomputed when it is read back to verify integrity. Legacy export
  * Database does not preserve object key insertion order on read, so hashing a
  * plain `JSON.stringify` of the report (whose gate `detail` objects are nested
  * arbitrary shapes) produces a different digest after a write/read round-trip.

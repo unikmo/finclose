@@ -1,7 +1,6 @@
+import {productionGuard} from '../../../lib/production-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { realtimeDatabase, storageBucket } from '../../../lib/finclose-backend';
-import { inspectFirebaseServiceAccountEnvironment } from '../../../lib/firebase-environment';
-import { ensureFirebaseWebClientConfig } from '../../../lib/firebase-web-config-discovery';
 import { getPilotReleaseEvidenceStatus } from '../../../lib/pilot-release-gate';
 import { FINCLOSE_RELEASE_VERSION } from '../../../lib/release-version';
 import { runtimeReadiness } from '../../../lib/runtime-mode';
@@ -16,26 +15,24 @@ import { getLatestPilotCertification } from '../../../lib/pilot-certification';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
-  const firebaseWebConfigDiscovery = await ensureFirebaseWebClientConfig();
+  const denied=await productionGuard('health',req);
+  if(denied)return denied;
   const readiness = runtimeReadiness();
-  const credentialEnvironment = inspectFirebaseServiceAccountEnvironment();
-  const configured = credentialEnvironment.status === 'PRESENT' && Boolean(process.env.FIREBASE_STORAGE_BUCKET);
+  const configured = readiness.storage_ready;
   const deep = req.nextUrl.searchParams.get('deep') === '1';
   if (!deep || !configured) {
     return NextResponse.json({
       version: FINCLOSE_RELEASE_VERSION,
-      hosting: 'vercel',
-      database: 'firebase-realtime-database',
-      storage: 'firebase-storage',
+      hosting: 'host-europe',
+      database: 'sqlite',
+      storage: 'private-sqlite',
       runtime: readiness,
-      firebase_admin_credential_environment: credentialEnvironment.status,
-      firebase_web_config_discovery: firebaseWebConfigDiscovery,
       configured,
-      configuration_error: credentialEnvironment.status === 'PRESENT' ? null : credentialEnvironment.error_code || null
+      configuration_error: configured ? null : 'PRIVATE_STORE_UNAVAILABLE'
     });
   }
 
-  const reachable = { database: false, storage: false, firestore: false };
+  const reachable = { database: false, storage: false, localStore: false };
   const errors: string[] = [];
   if (readiness.real_data_mode && !readiness.real_data_allowed_by_config) {
     errors.push(`runtime: ${readiness.blockers.join(', ') || 'real-data release gate is not ready'}`);
@@ -48,9 +45,9 @@ export async function GET(req: NextRequest) {
     await storageBucket().getMetadata();
     reachable.storage = true;
   } catch (e) { errors.push(`storage: ${(e as Error).message}`); }
-  const firestore = await ledgerHealth();
-  reachable.firestore = firestore.ready;
-  if (readiness.real_data_mode && !firestore.ready) errors.push(`firestore-ledger: ${firestore.error || 'ledger not ready'}`);
+  const localStore = await ledgerHealth();
+  reachable.localStore = localStore.ready;
+  if (readiness.real_data_mode && !localStore.ready) errors.push(`localStore-ledger: ${localStore.error || 'ledger not ready'}`);
 
   const releaseEvidence = await getPilotReleaseEvidenceStatus();
   if (readiness.real_data_mode && !releaseEvidence.ready) {
@@ -68,21 +65,19 @@ export async function GET(req: NextRequest) {
 
   const certification = await getLatestPilotCertification().catch(() => null);
   const engineOk = payroll.ok && bookkeeping.ok && financeCycle.ok && closeGovernance.ok;
-  const infrastructureOk = reachable.database && reachable.storage && (!readiness.real_data_mode || firestore.ready);
+  const infrastructureOk = reachable.database && reachable.storage && (!readiness.real_data_mode || localStore.ready);
   const releaseOk = !readiness.real_data_mode || (readiness.real_data_allowed_by_config && releaseEvidence.ready);
 
   return NextResponse.json({
     version: FINCLOSE_RELEASE_VERSION,
-    hosting: 'vercel',
-    database: 'firebase-realtime-database-control-plane',
-    authoritative_ledger: 'firebase-firestore',
-    storage: 'firebase-storage',
+    hosting: 'host-europe',
+    database: 'sqlite',
+    authoritative_ledger: 'sqlite-ledger',
+    storage: 'private-sqlite',
     runtime: readiness,
-    firebase_admin_credential_environment: credentialEnvironment.status,
-    firebase_web_config_discovery: firebaseWebConfigDiscovery,
     configured,
     reachable,
-    firestore,
+    localStore,
     real_data_release_evidence: releaseEvidence,
     pilot_certification: certification ? {
       certification_version: certification.certification_version,

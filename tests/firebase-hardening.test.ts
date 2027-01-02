@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inspectFirebaseServiceAccountEnvironment } from '../lib/firebase-environment.ts';
-import { activeFirebaseWebApps, chooseFirebaseWebApp } from '../lib/firebase-web-config-selection.ts';
-import { waitForSessionRevocation } from '../lib/firebase-revocation-verification.ts';
+import { inspectFirebaseServiceAccountEnvironment } from './offline/legacy-environment.ts';
+import { activeFirebaseWebApps, chooseFirebaseWebApp } from './offline/firebase-web-config-selection.ts';
+import { waitForSessionRevocation } from './offline/firebase-revocation-verification.ts';
 
 test('Firebase service-account environment distinguishes missing, masked, invalid and present values', () => {
   assert.deepEqual(inspectFirebaseServiceAccountEnvironment(''), {

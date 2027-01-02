@@ -10,6 +10,7 @@ export default function MarketingNav({ current }: { current?: string }) {
       </Link>
       <nav className="home-menu" aria-label="Main navigation">
         <SolutionsMenu />
+        <Link href="/accounting-firms">Accounting Firms</Link>
         <Link href="/how-it-works" aria-current={current === 'how-it-works' ? 'page' : undefined}>How it works</Link>
         <Link href="/pricing" aria-current={current === 'pricing' ? 'page' : undefined}>Pricing</Link>
         <Link href="/faq">FAQ</Link>

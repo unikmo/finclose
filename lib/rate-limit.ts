@@ -1,5 +1,5 @@
 // Fixed-window rate limiter held in process memory, used in LAB mode. It is NOT
-// a distributed limit; PILOT/PRODUCTION use lib/rate-limit-shared.ts (Firestore).
+// a distributed limit; PILOT/PRODUCTION use lib/rate-limit-shared.ts (LocalStore).
 
 const windows = new Map<string, { start: number; count: number }>();
 const MAX_KEYS = 10_000;

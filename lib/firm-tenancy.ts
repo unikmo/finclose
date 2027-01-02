@@ -369,7 +369,7 @@ async function assignmentExists(firmId: string, organizationId: string, userId: 
 }
 
 // ---------------------------------------------------------------------
-// Effective-permission arithmetic (pure, unit-testable without Firebase)
+// Effective-permission arithmetic (pure, unit-testable without a live store)
 // ---------------------------------------------------------------------
 
 // The effective OrganizationRole a firm user may act at on a client is

@@ -302,3 +302,15 @@ h1,h2,h3,h4,
 .lead-form{display:grid;gap:12px;max-width:420px;margin:28px 0}
 .lead-form label{display:grid;gap:6px;font-size:14px}
 .lead-form input{padding:10px 12px;border:1px solid rgba(141,183,227,.28);background:#102844;color:#f5f8fc}
+
+.market-notes p{max-width:62ch;line-height:1.65;margin:0 0 1rem}
+.market-notes a{text-decoration:underline;text-underline-offset:4px}
+.home-nav .home-menu{flex-wrap:wrap;row-gap:12px}
+@media(max-width:740px){.home-nav{flex-wrap:wrap;gap:16px}.home-nav .home-menu{width:100%;justify-content:flex-start;font-size:13px}}
+
+.home-menu .solutions-menu-list{max-height:65dvh;overflow-y:auto;overscroll-behavior:contain}
+.solution-hero h1{overflow-wrap:anywhere;hyphens:auto}
+
+.preview-note{background:#102e43;color:white;text-align:center;padding:10px 16px;font:500 14px/1.5 system-ui}
+.preview-note a{color:#bcf6df;text-decoration:underline;white-space:nowrap}
+.sample-preview button.home-cta{margin:1rem 0;cursor:pointer;font:inherit}

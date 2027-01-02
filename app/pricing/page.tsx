@@ -1,3 +1,4 @@
+const preview = process.env.NEXT_PUBLIC_FINBUKS_PREVIEW === '1';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import MarketingNav from '../marketing-nav';
@@ -66,12 +67,12 @@ export default function Pricing() {
               <p className="pricing-annual">{plan.annual ? <>or <strong>{plan.annual}</strong></> : 'Practice plan'}</p>
               <p className="pricing-capacity">{plan.capacity}</p>
               <ul>{plan.features.map(feature => <li key={feature}>{feature}</li>)}</ul>
-              <Link href={plan.href} className="home-cta">{plan.cta}</Link>
+              <Link href={preview && plan.key !== 'firm' ? '/how-it-works#sample-preview' : plan.href} className="home-cta">{plan.cta}</Link>
             </section>
           ))}
         </div>
         <p className="pricing-note">Starter includes a free 1-month preview. This page does not collect payment.</p>
-        <LeadForm source="pricing" />
+        {preview ? <p className="pricing-note">Plans are available for preview only. Registration is closed.</p> : <LeadForm source="pricing" />}
         <SecurityStrip />
       </article>
     </main>

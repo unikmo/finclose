@@ -15,7 +15,8 @@ export async function getPilotReleaseEvidenceStatus(): Promise<PilotReleaseEvide
   const mode = runtimeMode();
   const required = mode !== 'LAB';
   if (mode === 'PRODUCTION') {
-    return pilotReleaseEvidenceStatus({ required: true, ready: false, code: 'PRODUCTION_RELEASE_CERTIFICATION_NOT_IMPLEMENTED' });
+    const ready=runtimeReadiness().real_data_allowed_by_config;
+    return pilotReleaseEvidenceStatus({required:true,ready,code:ready?'CSV_CERTIFIED':'CSV_EVIDENCE_REQUIRED'});
   }
 
   try {
