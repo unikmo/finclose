@@ -61,6 +61,9 @@ for(const [code,rate] of Object.entries(rates)){
 }
 
 test('source versions, freshness and future cutoffs are separate',()=>{
+ assert.equal(standardVatRate('FI','2024-08-31'),24);
+ assert.equal(standardVatRate('FI','2024-09-01'),25.5);
+ assert.equal(standardVatRate('FI','2024-02-31'),null);
  assert.match(referenceSource('FR','2026-12-31'),/026950057/);
  assert.match(referenceSource('FR','2027-01-01'),/054526012/);
  for(const code of ['HU','FR','BE','IE']){

@@ -72,6 +72,10 @@ export function isKnownJurisdiction(input: unknown): boolean {
 
 export function standardVatRate(code: JurisdictionCode, isoDate: string): number | null {
   const profile = marketFor(code);
+  // Preserve the pre-September 2024 Finnish schedule separately from the 25.5% profile.
+  if(code==='FI' && isoDate>='2013-01-01' && isoDate<'2024-09-01' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(isoDate) && Number.isFinite(Date.parse(isoDate)) &&
+    new Date(isoDate).toISOString().slice(0,10)===isoDate) return JURISDICTIONS.FI.standard_rates[0].rate;
   if (profile && !['CHECKED','HISTORICAL'].includes(rateEvidence(code,isoDate))) return null;
   let rate: number | null = null;
   for (const step of JURISDICTIONS[code].standard_rates) if (isoDate >= step.from) rate = step.rate;
