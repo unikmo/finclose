@@ -1,0 +1,24 @@
+[Unit]
+Description=Finbuks encrypted SQLite snapshot and integrity drill
+ConditionPathExists=/var/lib/finbuks/application.sqlite
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I -B /opt/finbuks-cleanup/backup.py
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+ProtectSystem=strict
+ReadWritePaths=/var/backups/finbuks
+InaccessiblePaths=/var/lib/finbuks/key
+ProtectHome=true
+PrivateTmp=true
+PrivateNetwork=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+MemoryMax=256M
+CPUQuota=25%
+TimeoutStartSec=300

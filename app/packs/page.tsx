@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {validateStatement} from '../../lib/strict-statement';
 import { listJurisdictions } from '../../lib/jurisdictions';
 import AccountNumbers from './AccountNumbers';
@@ -71,6 +71,7 @@ function money(cents: number, currency = '') {
 
 export default function PacksPage() {
   const [companyId, setCompanyId] = useState('');
+  useEffect(()=>{void fetch('/api/account/session',{cache:'no-store'}).then(r=>r.json()).then(v=>{if(v.authenticated&&v.company_id)setCompanyId(old=>old||v.company_id)}).catch(()=>{})},[]);
   const [list, setList] = useState<PackMeta[]>([]);
   const [docs, setDocs] = useState<Doc[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -116,9 +117,9 @@ export default function PacksPage() {
   const post = (url: string, payload: Record<string, unknown>, method = 'POST') => call(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ company_id: companyId, ...payload }) });
 
   const refresh = useCallback(() => run(async () => {
-    const [packs, documents] = await Promise.all([call(`/api/review-packs?${q()}`), call(`/api/review-packs/documents?${q()}`)]);
+    const packs = await call(`/api/review-packs?${q()}`);
     setList(packs.packs || []);
-    setDocs(documents.documents || []);
+    setDocs([]);
     setLoaded(true);
   }), [companyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -343,7 +344,7 @@ function QuestionRow({ item, entry, saved, docs, disabled, onAnswer }: { item: {
       <div className="pr-actions pr-tight">
         <input aria-label={`Your answer about ${who}`} placeholder="Your answer" value={note} onChange={e => setNote(e.target.value)} className="pr-grow" />
         <select aria-label={`Receipt for ${who}`} value={doc} onChange={e => setDoc(e.target.value)}><option value="">No receipt</option>{docs.map(d => <option key={d.document_id} value={d.document_id}>{d.filename}{d.extracted?.total_cents != null ? ` (${(d.extracted.total_cents / 100).toFixed(2)})` : ''}</option>)}</select>
-        <button className="pr-button" disabled={disabled || (!note && !doc)} onClick={() => onAnswer({ note, document_ids: doc ? [doc] : [] })}>Send answer</button>
+        <button className="pr-button" disabled={disabled || (!note && !doc)} onClick={() => onAnswer({ note, ...(doc?{document_ids:[doc]}:{}) })}>Send answer</button>
         <button className="pr-button pr-secondary" disabled={disabled} onClick={() => onAnswer({ confirm_duplicate: true })}>This is not a duplicate</button>
       </div>
     </div>

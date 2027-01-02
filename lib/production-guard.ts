@@ -9,7 +9,7 @@ const clean=(v:unknown)=>typeof v==='string'&&v.length<=4096&&!/[\x00-\x1f\x7f]|
 export function validPayload(route:string,body:unknown){
  if(!body||typeof body!=='object'||Array.isArray(body))return false;
  const allowed=auth.includes(route)?['name','email','password','token','code']:statement.includes(route)?fields:
-   route==='review-packs/[packId]'?['company_id','action','transaction_id','note','confirm_duplicate','revision','expected_revision','accept_open_items']:[];
+   route==='review-packs/[packId]'?['company_id','action','transaction_id','note','confirm_duplicate','revision','expected_revision','accept_open_items','pack_hash','category_code','vat_treatment','vat_rate','reason']:[];
  for(const [k,v] of Object.entries(body)){
   if(!allowed.includes(k))return false;
   if(k==='local_evidence'){
@@ -30,10 +30,11 @@ export async function productionGuard(route:string,req?:Request){
   return;
  }
  const deny=(status:number)=>new Response(null,{status,headers:{'Cache-Control':'no-store'}});
- if(!req||!(auth.includes(route)||statement.includes(route)||route==='review-packs/[packId]'||route==='health'||route==='runtime'))return deny(403);
+ if(route==='account/logout'&&req?.method==='POST'&&!req.body)return;
+ if(!req||!(auth.includes(route)||statement.includes(route)||route==='review-packs/[packId]'||route==='health'||route==='runtime'||route==='account/session'))return deny(403);
  if(!runtimeReadiness().real_data_allowed_by_config)return deny(503);
- if(req.method==='GET'&&!req.body&&['health','runtime','account/verify','review-packs','review-packs/[packId]'].includes(route))return;
- if(req.method!=='POST'||['health','runtime'].includes(route))return deny(403);
+ if(req.method==='GET'&&!req.body&&['health','runtime','account/session','account/verify','review-packs','review-packs/[packId]'].includes(route))return;
+ if(req.method!=='POST'||['health','runtime','account/session'].includes(route))return deny(403);
  try{
   const max=statement.includes(route)?4000000:16384;
   const size=req.headers.get('content-length');

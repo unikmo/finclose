@@ -1,3 +1,4 @@
+import {csvWorkspace} from './host-store';
 import crypto from 'node:crypto';
 import {registerLabAccount,loginLabAccount,accountResponse,passwordHash,emailKey,limitAttempts} from './lab-auth';
 import { NextRequest, NextResponse } from 'next/server';
@@ -53,7 +54,9 @@ export async function registerManagedAccount(input:Record<string,unknown>){
  return NextResponse.json({authenticated:false,verification_required:true,user});
 }
 export async function loginManagedAccount(input:Record<string,unknown>){
- await guard();return accountResponse(await loginLabAccount(input));
+ await guard();const user=await loginLabAccount(input);
+ if(process.env.FINCLOSE_RUNTIME_MODE==='PRODUCTION')csvWorkspace(user.user_id);
+ return accountResponse(user);
 }
 export async function currentManagedUser(req:NextRequest):Promise<ManagedUser|null>{
  const user=currentLegacyUser(req);

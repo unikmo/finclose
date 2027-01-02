@@ -24,9 +24,6 @@ export default function MonthEndOnboarding({ presetKey }: { presetKey?: Onboardi
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [files, setFiles] = useState<File[]>([]);
-  const [uploads, setUploads] = useState<UploadResult[]>([]);
-  const [deploymentId, setDeploymentId] = useState('');
   const [note, setNote] = useState('Choose a country and ledger preset to begin.');
   const [busy, setBusy] = useState(false);
 
@@ -34,9 +31,9 @@ export default function MonthEndOnboarding({ presetKey }: { presetKey?: Onboardi
   const accountComplete = Boolean(user && user.email_verified === true);
   const [verifyCode, setVerifyCode] = useState('');
   const [pendingVerify, setPendingVerify] = useState(false);
-  const uploadComplete = uploads.length > 0;
+  const uploadComplete = accountComplete;
   const currentStep = !preset ? 0 : !uploadComplete ? 1 : 2;
-  const runtimeBlocked = runtime?.real_data_allowed_by_config === false;
+  const runtimeBlocked = runtime?.real_data_allowed_by_config !== true;
 
   const storageKey = useMemo(() => onboardingStorageKey('balance-books', preset) + ':' + (user?.user_id || 'guest'), [preset,user?.user_id]);
 
@@ -50,12 +47,6 @@ export default function MonthEndOnboarding({ presetKey }: { presetKey?: Onboardi
     });
   }, []);
 
-  useEffect(() => {
-    if (!preset) return;
-    const stored = sessionStorage.getItem(storageKey);
-    setDeploymentId(stored || '');
-  }, [preset, storageKey]);
-
   async function api(path: string, init: RequestInit = {}) {
     const response = await fetch('/api' + path, init);
     const text = await response.text();
@@ -63,15 +54,6 @@ export default function MonthEndOnboarding({ presetKey }: { presetKey?: Onboardi
     try { data = JSON.parse(text); } catch { data = { detail: text }; }
     if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`);
     return data;
-  }
-
-  function base64(file: File) {
-    return new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
-      reader.onerror = () => reject(reader.error);
-      reader.readAsDataURL(file);
-    });
   }
 
   function choosePreset(key: OnboardingPresetKey) {
@@ -104,53 +86,12 @@ export default function MonthEndOnboarding({ presetKey }: { presetKey?: Onboardi
     }
   }
 
-  async function ensureDeployment() {
-    if (deploymentId) return deploymentId;
-    const result = await api('/service-deployments/start', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        service: 'balance-books',
-        country_code: selected?.country || undefined
-      })
-    });
-    setDeploymentId(result.deployment_id);
-    sessionStorage.setItem(storageKey, result.deployment_id);
-    return result.deployment_id as string;
-  }
-
-  async function uploadSampleMonth() {
-    if (!files.length) return;
-    setBusy(true);
-    try {
-      const id = await ensureDeployment();
-      const received: UploadResult[] = [];
-      for (const file of files) {
-        const result = await api(`/service-deployments/${id}/history`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ filename: file.name, content_base64: await base64(file) })
-        });
-        received.push({ filename: result.filename, status: result.status, sha256: result.sha256 });
-      }
-      setUploads(received);
-      const quarantined = received.some(item => item.status === 'QUARANTINED');
-      setNote(quarantined
-        ? 'Files received and held by the existing upload review controls. Full historical trial balances can wait until after this preview.'
-        : 'Sample month received. Review flagged exceptions and export the reconciliation pack.');
-    } catch (error: any) {
-      setNote(`Error: ${error.message}`);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <main className="service-start-shell">
       <header className="service-start-nav">
         <Link href="/" className="home-brand" aria-label="Finbuks home">
           <span className="home-logo">F</span>
-          <span className="home-brand-copy"><strong>Finbuks</strong><small>EU month-end preparation</small></span>
+          <span className="home-brand-copy"><strong>Finbuks</strong><small>Month-end preparation</small></span>
         </Link>
         <div className="service-nav-actions">
           {accountComplete && user && <><span className="signed-in-as">{user.email}</span>
@@ -214,9 +155,9 @@ export default function MonthEndOnboarding({ presetKey }: { presetKey?: Onboardi
           <div className="completed-line"><span>✓</span> {selected?.label} · {selected?.ledger}</div>
           <div className="focus-kicker">STEP 2</div>
           <h2>Upload One Sample Month</h2>
-          <p className="focus-lead">Bank statement CSV/PDF plus receipts, or a Wise/Stripe/PayPal payout export. Full historical trial balances are deferred until after the preview. Existing file-type, size and content checks still apply.</p>
+          <p className="focus-lead">The controlled release accepts UTF-8 CSV statements only. Include dates, currency, account and statement identifiers, balances and transaction counts for reconciliation. PDFs, images, attachments and spreadsheets are disabled.</p>
 
-          {!accountComplete && (
+          {!accountComplete && !runtimeBlocked && (
             <div className="setup-block account-form">
               <h3>{authMode === 'register' ? 'Create your account' : 'Sign in'}</h3>
               <div className="auth-switch" role="tablist" aria-label="Account access">
@@ -249,9 +190,9 @@ export default function MonthEndOnboarding({ presetKey }: { presetKey?: Onboardi
                         headers: { 'content-type': 'application/json' },
                         body: JSON.stringify({ email, code: verifyCode })
                       });
-                      setUser(result.user || { user_id: '', name, email, email_verified: true });
+                      setUser(result.user || null);setAuthMode('login');
                       setPendingVerify(false);
-                      setNote('Email verified. Upload one sample month next.');
+                      setNote('Email verified. Sign in to continue.');
                     } catch (error: any) {
                       setNote(`Error: ${error.message}`);
                     } finally {
@@ -263,44 +204,9 @@ export default function MonthEndOnboarding({ presetKey }: { presetKey?: Onboardi
             </div>
           )}
 
-          {accountComplete && (
-            <div className="setup-block history-upload">
-              <label>
-                <span>Sample-month files</span>
-                <input
-                  className="service-file"
-                  type="file"
-                  multiple
-                  accept=".xlsx,.csv,.pdf,.png,.jpg,.jpeg"
-                  onChange={e => setFiles(Array.from(e.target.files || []))}
-                />
-              </label>
-              {files.length > 0 && <div className="file-count">{files.length} file{files.length === 1 ? '' : 's'} selected</div>}
-              <button className="service-primary" onClick={uploadSampleMonth} disabled={busy || !files.length}>Upload sample month</button>
-            </div>
-          )}
+          {accountComplete && !runtimeBlocked && <div className="inline-actions"><Link className="service-primary" href="/prepare">Prepare a CSV statement</Link><Link href="/packs">Review Flagged Exceptions & Export</Link></div>}
         </section>
       )}
-
-      {uploadComplete && (
-        <section className="focus-panel">
-          <div className="completed-line"><span>✓</span> Sample month received</div>
-          <div className="focus-kicker">STEP 3</div>
-          <h2>Review Flagged Exceptions & Export</h2>
-          <p className="focus-lead">Finbuks prepares an accountant-ready reconciliation pack. You or your accountant review only the exceptions and sign off. Nothing is posted to the existing ledger.</p>
-          <ul className="pr-list">
-            {uploads.map(item => (
-              <li key={item.sha256}>{item.filename} · {item.status} · SHA {item.sha256.slice(0, 12)}…</li>
-            ))}
-          </ul>
-          <div className="inline-actions">
-            <Link href="/prepare" className="service-primary">Open exception review →</Link>
-            <Link href="/packs" className="service-secondary">Export saved packs →</Link>
-          </div>
-          <p className="focus-lead">After this preview you can add historical trial balances if the accountant needs opening positions.</p>
-        </section>
-      )}
-
       <div className="service-status-note">{note}</div>
     </main>
   );

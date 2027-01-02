@@ -1,3 +1,4 @@
+import {legalIdentityCheck} from './legal-config';
 import {createHash,createPublicKey,verify} from 'node:crypto';
 import {lstatSync,readFileSync} from 'node:fs';
 import {FINCLOSE_RELEASE_VERSION,releaseSourceSha} from './release-version';
@@ -42,6 +43,7 @@ export function verifyEvidence(raw:Buffer,sig:Buffer,pem:Buffer,expected:{revisi
 
 export function productionCertified(){
  try{
+  if(!legalIdentityCheck().ok)return false;
   const env=process.env,root='/var/lib/finbuks',dir='/etc/finbuks';
   if(process.platform!=='linux'||!process.getuid?.()||env.NODE_ENV!=='production'||env.FINCLOSE_RUNTIME_MODE!=='PRODUCTION'||
     env.FINBUKS_PRIVATE_ROOT!==root||env.FINBUKS_INTAKE!=='CSV_ONLY'||env.FINCLOSE_UPLOAD_QUARANTINE_MODE!=='BLOCK'||
@@ -63,6 +65,8 @@ export function productionCertified(){
   const secret=readFileSync(root+'/key');
   if(secret.length!==32)return false;
   const policy=digest(read('retention-policy.json'));
+  const current=retentionPolicy();
+  if(current.open_pack_days!==90||current.signed_off_pack_days!==365||current.document_days!==90)return false;
   if(read('retention-approved').toString().trim()!==policy)return false;
   return verifyEvidence(read('certificate.json'),read('certificate.sig'),read('release.pub'),
     {revision:releaseSourceSha(),config:configDigest(env),keyId:digest(secret),policy},

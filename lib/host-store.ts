@@ -216,28 +216,94 @@ export function sessionEnd(token?:string){
 }
 
 // A revision conflict aborts the cleanup. Never delete from a stale list.
-export function cleanExpiredHostRows(now=Date.now()){
- const db=store();
+type RetentionControls={version:number,holds:string[],pendingExports:string[],rotationDays:number,extensions:Record<string,number>};
+const dayMs=86400000;
+export function retentionPaused(c:RetentionControls){
+ if(c?.version!==1||c.rotationDays!==30||!Array.isArray(c.holds)||!Array.isArray(c.pendingExports)||
+ !c.extensions||typeof c.extensions!=='object'||Array.isArray(c.extensions)||Object.values(c.extensions).some(t=>!Number.isSafeInteger(t)||t<=0))throw Error('invalid retention controls');
+ return c.holds.length>0||c.pendingExports.length>0;
+}
+export function cleanExpiredHostRows(now=Date.now(),controls?:RetentionControls){
  const totals={sessions:0,limits:0,packs:0};
- const expired=(t:unknown)=>typeof t==='number'&&Number.isSafeInteger(t)&&t>0&&t<now;
+ if(!controls&&process.env.FINBUKS_PRIVATE_ROOT==='/var/lib/finbuks')throw Error('production controls required');
+ if(controls&&retentionPaused(controls))return totals;
+ const db=store();
+ const due=(t:unknown,days=0)=>typeof t==='number'&&Number.isSafeInteger(t)&&t>0&&t+days*dayMs<=now;
+ const state=db.load('tree'),data=state.value;
+ const users=data.finclose_lab_users||{},closing=new Set<string>();
+ let changed=false;
+ for(const [key,u] of Object.entries(users as Row)){
+  if(u.status==='CLOSED'&&due(u.closed_at,30)&&u.user_id&&u.export_completed_at>=u.closed_at&&u.export_completed_at<=now){
+   const id=u.user_id;
+   // Never remove an organization or shared client because one member closes.
+   const personal='csvorg_'+id,company='csv_'+id;
+   const members=data.finclose_organization_memberships?.[personal];
+   const owner=data.finclose_company_ownership?.[company];
+   if(Object.keys(data.finclose_user_organizations?.[id]||{}).length||
+     Object.entries(data.finclose_organization_memberships||{}).some(([org,m]:[string,any])=>org!==personal&&m?.[id]))continue;
+   if(members||owner){
+    if(owner?.organization_id!==personal||owner?.bound_by_user_id!==id||members?.[id]?.role!=='OWNER'||Object.keys(members).length!==1)continue;
+    delete data.finclose_company_ownership[company];
+    delete data.finclose_organization_memberships[personal];
+   }
+   closing.add(id);
+   delete users[key];
+   if(data.finclose_users?.[id]?.user_id===id)delete data.finclose_users[id];
+   if(data.finclose_email_verifications?.[key]?.user_id===id)delete data.finclose_email_verifications[key];
+   changed=true;
+  }else if(due(u.reset?.expires)){delete u.reset;changed=true}
+ }
+ for(const [id,r] of Object.entries((data.finclose_audit_events||{}) as Row)){
+  if(due(r.created_at,365)){delete data.finclose_audit_events[id];changed=true}
+ }
+ for(const [id,r] of Object.entries((data.finclose_email_verifications||{}) as Row)){
+  if(due(r.expires_at)){delete data.finclose_email_verifications[id];changed=true}
+ }
+ for(const group of Object.values((data.account_limits||{}) as Row))for(const [key,r] of Object.entries(group as Row)){
+  if(due(r.until)){delete group[key];changed=true}
+ }
  const sessions=db.load('sessions');
  for(const [id,row] of Object.entries(sessions.value)){
-  if(expired(row.expires)){delete sessions.value[id];totals.sessions++}
+  if(due(row.expires)||closing.has(row.id)){delete sessions.value[id];totals.sessions++}
  }
  if(totals.sessions)db.save('sessions',sessions.version,sessions.value);
  const docs=db.load('docs'),root=docs.value;
  const rates:Row=root.finclose_prod_rate_limits||{};
  for(const [id,row] of Object.entries(rates)){
-  if(expired(row.expires_at)){delete rates[id];totals.limits++}
+  if(due(row.expires_at)){delete rates[id];totals.limits++}
  }
  const packs:Row=root.finclose_prod_review_packs||{},inputs:Row=root.finclose_prod_review_pack_inputs||{};
  for(const [id,row] of Object.entries(packs)){
   const input=inputs[id];
   if(!input||row.pack_id!==id||input.pack_id!==id||!row.company_id||row.company_id!==input.company_id)continue;
-  if(expired(row.expires_at)&&expired(input.expires_at)&&row.expires_at===input.expires_at){
-   delete packs[id];delete inputs[id];totals.packs++;
+  const closed=closing.has(row.created_by)&&row.company_id==='csv_'+row.created_by&&row.organization_id==='csvorg_'+row.created_by&&row.status!=='SIGNED_OFF';
+  if((!closed&&!due(row.expires_at))||row.expires_at!==input.expires_at)continue;
+  if(controls){
+   if(!['OPEN','SUPERSEDED','SIGNED_OFF'].includes(row.status))continue;
+   if(!closed&&(row.status==='SIGNED_OFF'?!due(row.signoff?.at,365):!due(row.created_at,90)))continue;
+   if((controls.extensions[id]||0)>now)continue;
   }
+  delete packs[id];delete inputs[id];totals.packs++;
  }
  if(totals.packs||totals.limits)db.save('docs',docs.version,root);
+ if(changed)db.save('tree',state.version,data);
  return totals;
+}
+// Reserved, single-user CSV workspace. Never attach an existing company or accept a caller-supplied tenant.
+export function csvWorkspace(userId:string){
+ if(!/^[0-9a-f-]{36}$/.test(userId))throw Error('invalid principal');
+ const org='csvorg_'+userId,company='csv_'+userId;
+ const state=store().load('tree'),root=state.value;
+ const membership=root.finclose_organization_memberships?.[org]?.[userId];
+ const ownership=root.finclose_company_ownership?.[company];
+ if(ownership||root.finclose_organization_memberships?.[org]){
+  if(ownership?.organization_id!==org||ownership?.bound_by_user_id!==userId||ownership.status!=='ACTIVE'||membership?.role!=='OWNER'||membership?.status!=='ACTIVE')throw Error('workspace conflict');
+  return company;
+ }
+ if(root.finclose_companies?.[company]||root.finclose_organizations?.[org])throw Error('workspace conflict');
+ const now=Date.now();
+ write(root,'finclose_company_ownership/'+company,{company_id:company,organization_id:org,bound_by_user_id:userId,status:'ACTIVE',created_at:now});
+ write(root,'finclose_organization_memberships/'+org+'/'+userId,{role:'OWNER',user_id:userId,organization_id:org,status:'ACTIVE',created_at:now});
+ store().save('tree',state.version,root);
+ return company;
 }

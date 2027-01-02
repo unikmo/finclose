@@ -3,7 +3,7 @@
 import {states} from '../../lib/state-references';
 import {markets,marketFor} from '../../lib/eu-market-review';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {validateStatement} from '../../lib/strict-statement';
 
 type Exception = {
@@ -60,6 +60,7 @@ function download(filename: string, text: string, type: string) {
 export default function PreparePage() {
   const [companyName, setCompanyName] = useState('');
   const [companyId, setCompanyId] = useState('');
+  useEffect(()=>{void fetch('/api/account/session',{cache:'no-store'}).then(r=>r.json()).then(v=>{if(v.authenticated&&v.company_id)setCompanyId(old=>old||v.company_id)}).catch(()=>{})},[]);
   const [evidence,setEvidence]=useState('');
   const [state,setState]=useState('');
   const [taxRef,setTaxRef]=useState('');
@@ -133,6 +134,7 @@ export default function PreparePage() {
 
       <section className="pr-body">
         <h1>Prepare your books for the accountant</h1>
+        <p>Use plain UTF-8 CSV. Reconcile each account separately and supply evidence for exchange rates and payout differences. Export your review records before expiry and keep the original statements for your accountant.</p>
         <p className="pr-lead">
           Preview a CSV without saving. Choose Save for review to store a version for a separate approver. Nothing is posted.
         </p>

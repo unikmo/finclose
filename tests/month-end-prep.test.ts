@@ -92,7 +92,8 @@ test('balance-books onboarding is three fast steps with ledger presets', () => {
   assert.match(onboarding, /Select Country & Existing Ledger/);
   assert.match(onboarding, /Upload One Sample Month/);
   assert.match(onboarding, /Review Flagged Exceptions & Export/);
-  assert.match(onboarding, /accept="\.xlsx,\.csv,\.pdf,\.png,\.jpg,\.jpeg"/);
+  assert.doesNotMatch(onboarding, /base64|service-deployments|\.pdf/);
+  assert.ok(onboarding.includes('href="/prepare"'));
   assert.match(read('app/start/[service]/page.tsx'), /MonthEndOnboarding/);
 });
 
