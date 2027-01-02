@@ -33,6 +33,7 @@ export function startClose(r:PackRecord,q:StatementPrepRequest,result:StatementP
     new Date(Date.parse(r.period.end)+86400000).getUTCDate()!==1)fail('A controlled close requires one complete calendar month');
  const p=tip(rows,previous(r.period.start)),prior=p?identity(p):null;
  const source=fingerprint(q);
+ if(rows.some(x=>same(x,r)&&x.status==='SIGNED_OFF'&&!safe.test(String(q.amendment_ref||''))&&x.close?.prior===prior&&x.close.baseline===String(q.baseline_ref||'').trim()&&x.close.source!==source))fail('Supply an amendment reference before replacing a signed close');
  if(q.amendment_ref&&!safe.test(String(q.amendment_ref)))fail('Invalid amendment reference');
  if(rows.some(x=>x.compact&&same(x,r))&&(!safe.test(String(q.amendment_ref||''))||!result.balance.balanced))fail('Reopening an archived month requires fresh balanced source evidence and an amendment reference');
  const baseline=String(q.baseline_ref||'').trim();

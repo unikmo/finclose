@@ -74,6 +74,8 @@ export class HostPackStore implements PackStore {
     const db = await this.db();
     const batch = db.batch();
     if(record.close){
+      const peers=await batch.get(db.collection(PACKS).where('company_id','==',record.company_id));
+      if(peers.docs.some(d=>{const v=d.data();return v.expires_at>Date.now()&&v.period.start<=record.period.end&&v.period.end>=record.period.start&&(v.period.start!==record.period.start||v.period.end!==record.period.end||v.version>=record.version)}))throw conflict();
       const points=await batch.get(db.collection(CHECKPOINTS).where('company_id','==',record.company_id));
       for(const d of points.docs){
         const v=d.data();

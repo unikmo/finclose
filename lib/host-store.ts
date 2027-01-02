@@ -281,7 +281,7 @@ export function cleanExpiredHostRows(now=Date.now(),controls?:RetentionControls)
   const input=inputs[id];
   if(!input||row.pack_id!==id||input.pack_id!==id||!row.company_id||row.company_id!==input.company_id)continue;
   const closed=closing.has(row.created_by)&&row.company_id==='csv_'+row.created_by&&row.organization_id==='csvorg_'+row.created_by;
-  const old=typeof row.period?.end==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.period.end)&&row.period.end<cutoff;
+  const old=!!row.close&&typeof row.period?.end==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.period.end)&&row.period.end<cutoff;
   if(row.expires_at!==input.expires_at||(!closed&&!old&&!due(row.expires_at)))continue;
   if(controls){
    if(!['OPEN','SUPERSEDED','SIGNED_OFF'].includes(row.status)||(controls.extensions[id]||0)>now)continue;

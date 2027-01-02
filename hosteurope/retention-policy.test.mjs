@@ -21,6 +21,7 @@ test('holds, pending exports, extension and exact policy boundaries',async()=>{
  assert.equal(a,csvWorkspace(uid));
  assert.notEqual(a,csvWorkspace(other));
  await tree.ref('finclose_lab_users/workspace').set({user_id:uid,status:'CLOSED',closed_at:now-30*day,export_completed_at:now});
+ for(const group of [packs,inputs])await group.doc('legacy').set({pack_id:'legacy',company_id:'one',period:{end:'2023-01-31'},expires_at:now+day*30,created_at:now-day*100,status:'OPEN'});
  const user={status:'CLOSED',closed_at:now-30*day,export_completed_at:now-1};
  await tree.ref('finclose_lab_users').update({one:{...user,user_id:'a'},two:{...user,user_id:'b',closed_at:user.closed_at+1},three:{...user,user_id:'c',export_completed_at:null},four:{...user,user_id:'d'}});
  await tree.ref('finclose_user_organizations/d').set({org:{}});
@@ -39,5 +40,6 @@ test('holds, pending exports, extension and exact policy boundaries',async()=>{
  assert.ok((await tree.ref('finclose_company_ownership/csv_'+other).once('value')).exists());
  assert.equal(cleanExpiredHostRows(now,ctrl).packs,0);
  assert.equal(cleanExpiredHostRows(now+day,ctrl).packs,3);
+ assert.ok((await packs.doc('legacy').get()).exists);
  if(process.platform!=='win32')rmSync(dir,{recursive:true,force:true});
 });
