@@ -186,7 +186,7 @@ export default function PreparePage() {
           <button className="pr-button" type="submit" disabled={busy || !csvText}>{busy ? 'Preparing…' : 'Prepare review pack'}</button>
           <button type="submit" value="save" className="pr-button pr-secondary" disabled={busy||!companyId||!csvText||!evidence}>Save for review</button>
         </form>
-        {result?.record&&<p>Saved version {result.record.pack_id}. <Link href="/packs">Open saved packs</Link> with the same company ID.</p>
+        {result?.record&&<p>Saved version {result.record.pack_id}. <Link href="/packs">Open saved packs</Link> with the same company ID.</p>}
         {result?.balance&&<section><h2>{result.balance.balanced?'Statement controls passed':'Statement needs review'}</h2>
         <p>{result.balance.tax_review.join(' · ')}</p>
         <p>{result.balance.holds.slice(0,12).join(' · ')}</p>
