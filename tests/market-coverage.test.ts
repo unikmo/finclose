@@ -18,14 +18,14 @@ for (const [country, currency] of Object.entries({US:'USD',GE:'GEL',DE:'EUR',GB:
     assert.deepEqual(unreconciledIds(transactions,[line]),[transactions[1].transaction_id]);
     assert.equal(unreconciledIds(transactions,[{...line,currency:'JPY'}]).length,2);
     const req = {company_name:'Synthetic',period_start:'2026-04-01',period_end:'2026-04-30',currency,csv_text,jurisdiction:country};
-    if (country==='GE') assert.throws(()=>prepareStatementReview(req,1),/jurisdiction must be/);
-    const jurisdiction = country==='GE'?'GENERIC':country;
+    const jurisdiction = country;
+    if(country==='GE') assert.equal(standardVatRate('GE','2026-04-10'),18);
     const {pack,intake,entries_csv} = prepareStatementReview({...req,jurisdiction},1,{ledger_lines:[line]});
     assert.equal(intake.imported,2);
     assert.equal(pack.summary.base_currency,currency);
     assert.ok(entries_csv.includes(currency));
     assert.ok(buildJournal(pack).skipped.some(row=>row.reason.includes('foreign currency')));
-    if(country==='US'||country==='GE') assert.equal(standardVatRate(country==='US'?'US':'GENERIC','2026-04-10'),null);
+    if(country==='US') assert.equal(standardVatRate(country==='US'?'US':'GENERIC','2026-04-10'),null);
     if(country==='US') assert.equal(JURISDICTIONS.US.has_vat,false);
   });
 }

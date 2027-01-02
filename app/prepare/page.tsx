@@ -1,5 +1,6 @@
 'use client';
 
+import {states} from '../../lib/state-references';
 import {markets,marketFor} from '../../lib/eu-market-review';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -16,10 +17,12 @@ type PrepareResponse = {
   error?: string;
   markdown: string;
   entries_csv: string;
+  balance:{balanced:boolean;taxReviewed:boolean;holds:string[];tax_review:string[];proposed_csv:string;links:{id:string;row:number;currency:string;minor:number;date:string}[]};
   journal_review_csv?: string;
   pack: {
     status: string;
     summary: {
+      base_currency:string;
       transaction_count: number;
       inflow_cents: number;
       outflow_cents: number;
@@ -29,7 +32,7 @@ type PrepareResponse = {
       readiness_definition: string;
       accountant_ready: boolean;
     };
-    category_totals: { category_code: string; category_name: string; count: number; total_cents: number }[];
+    category_totals: { currency:string; category_code: string; category_name: string; count: number; total_cents: number }[];
     exceptions: Exception[];
     owner_questions: { transaction_id: string; question: string }[];
     limitations: string[];
@@ -56,6 +59,10 @@ function download(filename: string, text: string, type: string) {
 export default function PreparePage() {
   const [companyName, setCompanyName] = useState('');
   const [companyId, setCompanyId] = useState('');
+  const [evidence,setEvidence]=useState('');
+  const [state,setState]=useState('');
+  const [taxRef,setTaxRef]=useState('');
+  const [local,setLocal]=useState<Record<string,string>>({});
   const [jurisdiction, setJurisdiction] = useState('EE');
   const [vatRegistered, setVatRegistered] = useState(false);
   const [periodStart, setPeriodStart] = useState('');
@@ -96,6 +103,7 @@ export default function PreparePage() {
           period_start: periodStart,
           period_end: periodEnd,
           date_order: dateOrder,
+          evidence_csv:evidence,state,tax_decision:taxRef,local_evidence:jurisdiction==='US'?{...local,state}:null,
           csv_text: csvText
         })
       });
@@ -110,7 +118,7 @@ export default function PreparePage() {
   }
 
   const summary = result?.pack.summary;
-  const currency = marketFor(jurisdiction)?.currency || result?.pack.exceptions.find(e => e.evidence)?.evidence?.currency || 'EUR';
+  const currency = result?.pack.summary.base_currency || '';
 
   return (
     <main className="pr-shell">
@@ -136,6 +144,11 @@ export default function PreparePage() {
           </label>
           <label>Country rules
             <select value={jurisdiction} onChange={e => {setResult(null);setJurisdiction(e.target.value)}}>
+              <option value="GB">United Kingdom · GBP</option>
+              <option value="US">United States · USD</option>
+              <option value="CH">Switzerland · CHF</option>
+              <option value="DE">Germany · EUR</option>
+              <option value="GE">Georgia · GEL</option>
               <option value="EE">Estonia (draft rules)</option>
               {Object.entries(markets).map(([code,m])=><option key={code} value={code}>{m.name} ({m.currency}, review only)</option>)}
               <option value="GENERIC">Other (no VAT rates)</option>
@@ -162,8 +175,19 @@ export default function PreparePage() {
             <input type="file" accept=".csv,text/csv,text/plain" onChange={e => onFile(e.target.files?.[0])} />
             {fileName && <span className="pr-hint">{fileName}</span>}
           </label>
+          {jurisdiction==='US'&&<><label>State or district<select value={state} onChange={e=>{setState(e.target.value);setLocal({});setResult(null)}}><option value="">Select state</option>{Object.entries(states).map(([id,s])=><option key={id} value={id}>{s.name}</option>)}</select></label>
+          {['locality','source','from','to','nexus','taxability','marketplace','exemption','remittance'].map(k=><label key={k}>Local evidence · {k}<input value={local[k]||''} onChange={e=>setLocal({...local,[k]:e.target.value})}/></label>)}</>}
+          <label>Tax review reference<input value={taxRef} onChange={e=>setTaxRef(e.target.value)}/></label>
+          <label>Statement and allocation CSV (optional for draft)
+          <textarea rows={6} value={evidence} onChange={e=>setEvidence(e.target.value)} placeholder="type,link,currency,minor,closing,count,reference,date,numerator,denominator"/></label>
+          <details><summary>Match rows and payouts</summary><p>Prepare once for IDs. Use one statement row per currency with opening, closing, count, source and closing date. Use the ID for each sale, refund, chargeback, fee, transfer, tax, expense, rounding or payroll allocation. Use signed minor units and unique evidence references. For FX use the base code as link, amount 0 and a dated numerator and denominator. Pair transfers with a common reference prefix before a colon.</p></details>
           <button className="pr-button" type="submit" disabled={busy || !csvText}>{busy ? 'Preparing…' : 'Prepare review pack'}</button>
         </form>
+        {result?.balance&&<section><h2>{result.balance.balanced?'Statement controls passed':'Statement needs review'}</h2>
+        <p>{result.balance.tax_review.join(' · ')}</p>
+        <p>{result.balance.holds.slice(0,12).join(' · ')}</p>
+        <details><summary>Statement IDs</summary><pre style={{overflow:'auto'}}>{result.balance.links.map(t=>[t.row,t.id,t.date,t.currency,t.minor].join(',')).join('\n')}</pre></details>
+        {result.balance.proposed_csv&&<button className="pr-button" onClick={()=>download('proposed-journal.csv',result.balance.proposed_csv,'text/csv')}>Download proposed journal</button>}</section>}
 
         {error && <p className="pr-error" role="alert">{error}</p>}
 
@@ -226,7 +250,7 @@ export default function PreparePage() {
               <thead><tr><th>Category</th><th>Count</th><th>Total</th></tr></thead>
               <tbody>
                 {result.pack.category_totals.map(row => (
-                  <tr key={row.category_code}><td>{row.category_name}</td><td>{row.count}</td><td>{money(row.total_cents, currency)}</td></tr>
+                  <tr key={row.currency+row.category_code}><td>{row.category_name}</td><td>{row.count}</td><td>{money(row.total_cents, row.currency)}</td></tr>
                 ))}
               </tbody>
             </table>

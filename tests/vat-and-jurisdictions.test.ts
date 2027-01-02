@@ -34,8 +34,8 @@ test('jurisdictions: standard rates by date, aliases, unknown codes', () => {
   assert.equal(normaliseJurisdiction('narnia'), 'GENERIC');
   assert.equal(isKnownJurisdiction('narnia'), false);
   assert.equal(JURISDICTIONS.EE.vat_status, 'STANDARD_RATE_CONFIRMED');
-  for (const code of ['LV', 'LT', 'FI'] as const) assert.equal(JURISDICTIONS[code].vat_status, 'STANDARD_RATE_CONFIRMED');
-  for (const code of ['DE','GB'] as const) assert.equal(JURISDICTIONS[code].vat_status, 'UNVERIFIED');
+  for (const code of ['LV', 'LT', 'FI','GB','CH','GE'] as const) assert.equal(JURISDICTIONS[code].vat_status, 'STANDARD_RATE_CONFIRMED');
+  for (const code of ['DE'] as const) assert.equal(JURISDICTIONS[code].vat_status, 'UNVERIFIED');
 });
 
 test('each country gets its own standard rate; the US and unknown countries get none', () => {

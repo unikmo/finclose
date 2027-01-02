@@ -1,3 +1,6 @@
+import crypto from 'node:crypto';
+import {balanceReview} from './balance-control';
+import {canonicalJson} from './review-pack';
 import {rateEvidence,marketFor, reviewJournal} from './eu-market-review';
 import { parseAmountToCents, parseBankStatementCsv, type IntakeResult } from './statement-intake';
 import { applyAccountingAdjustments } from './statement-accounting';
@@ -20,6 +23,10 @@ export type StatementPrepRequest = {
   period_start?: unknown;
   period_end?: unknown;
   csv_text?: unknown;
+  evidence_csv?: unknown;
+  state?: unknown;
+  tax_decision?: unknown;
+  local_evidence?: unknown;
   date_order?: unknown;
   currency?: unknown;
   opening_balance?: unknown; // optional statement balances enable the continuity check
@@ -37,6 +44,7 @@ export type PrepExtras = {
 };
 
 export type StatementPrepResult = {
+  balance:ReturnType<typeof balanceReview>;
   pack: ReviewPack;
   markdown: string;
   entries_csv: string;
@@ -81,7 +89,7 @@ export function prepareStatementReview(request: StatementPrepRequest, generatedA
   if (csv.length > MAX_STATEMENT_CHARS) throw httpError(`statement is larger than ${MAX_STATEMENT_CHARS} characters`, 413);
   const dateOrder = request.date_order === 'MDY' || request.date_order === 'auto' ? request.date_order : 'DMY';
   const profile=marketFor(jurisdictionInput);
-  const currencyInput = String(request.currency ?? profile?.currency ?? 'EUR').trim().toUpperCase();
+  const currencyInput = String(request.currency ?? profile?.currency ?? ({GB:'GBP',US:'USD',CH:'CHF',GE:'GEL'} as Record<string,string>)[jurisdictionInput] ?? 'EUR').trim().toUpperCase();
   if (!/^[A-Z]{3}$/.test(currencyInput)) throw httpError('currency must be a 3-letter code', 400);
   const countryNotes: string[] = [];
   if (profile) {
@@ -128,9 +136,9 @@ export function prepareStatementReview(request: StatementPrepRequest, generatedA
   });
   if(transactions.some(tx=>tx.currency==='XAF' && tx.amount_cents%100!==0)) throw httpError('XAF requires whole francs',400);
   const currencyById = new Map(transactions.map(tx => [tx.transaction_id, tx.currency] as const));
-  const suggestions = profile ? adjusted.suggestions.map(s=>({
+  const suggestions = (profile||['US','GB','CH','GE'].includes(jurisdictionInput)) ? adjusted.suggestions.map(s=>({
     ...s, needs_review:true,
-    vat_rate:jurisdictionInput!=="TZ" && currencyInput===profile.currency && currencyById.get(s.transaction_id)===currencyInput && (s.vat_treatment==='INPUT_VAT_DOMESTIC'||s.vat_treatment==='OUTPUT_VAT_DOMESTIC') ? s.vat_rate : null
+    vat_rate:jurisdictionInput!=="TZ" && currencyInput===profile?.currency && currencyById.get(s.transaction_id)===currencyInput && (s.vat_treatment==='INPUT_VAT_DOMESTIC'||s.vat_treatment==='OUTPUT_VAT_DOMESTIC') ? s.vat_rate : null
   })) : adjusted.suggestions;
   const pack = buildReviewPack({
     company: { name: companyName, jurisdiction: jurisdictionInput, vat_registered: vatRegistered },
@@ -144,7 +152,11 @@ export function prepareStatementReview(request: StatementPrepRequest, generatedA
     generated_at: generatedAt
   });
   if (profile) pack.limitations.push(...countryNotes);
+  const balanceResult=balanceReview(transactions,jurisdictionInput,currencyInput,pack.period,request.evidence_csv,request.state,intake.rejected.length,request.tax_decision,request.local_evidence);
+  pack.limitations.push(balanceResult.balanced?'Statement and journal controls passed. Tax review is separate.':'Unverified statement. '+balanceResult.holds.slice(0,5).join('; '));
+  pack.pack_hash=crypto.createHash('sha256').update(canonicalJson([pack.pack_hash,request,balanceResult])).digest('hex');
   return {
+    balance:balanceResult,
     ...(profile ? {journal_review_csv:reviewJournal(jurisdictionInput,pack.entries,vatRegistered).csv} : {}),
     pack,
     markdown: renderReviewPackMarkdown(pack),

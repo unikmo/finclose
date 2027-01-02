@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {prepareStatementReview} from '../lib/statement-prep.ts';
+import {evidenceHeader,balanceReview} from '../lib/balance-control.ts';
+import {states} from '../lib/state-references.ts';
+import {marketFor} from '../lib/eu-market-review.ts';
+import {standardVatRate} from '../lib/jurisdictions.ts';
+import {createPack,signOffPack,approvedJournal,readPackInput} from '../lib/pack-lifecycle.ts';
+import {InMemoryPackStore} from '../lib/pack-store.ts';
+import {unreconciledIds,ledgerOnlyLines} from '../lib/reconciliation.ts';
+import {parseBankStatementCsv} from '../lib/statement-intake.ts';
+
+const codes='AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE GB US CH GE'.split(' ');
+const date='2026-10-12',end='2026-10-31';
+const local=(state:string)=>({state,locality:'district-001',source:'https://example.invalid/rules',from:'2026-10-01',to:end,
+ nexus:'memo-1',taxability:'memo-2',marketplace:'memo-3',exemption:'memo-4',remittance:'memo-5'});
+function fixture(code:string){
+ const base=marketFor(code)?.currency||({GB:'GBP',US:'USD',CH:'CHF',GE:'GEL'} as Record<string,string>)[code]||'EUR';
+ const foreign=base==='USD'?'EUR':'USD';
+ const csv=['date,amount,currency,counterparty,description',date+',93.00,'+base+',Client,invoice 100',date+',-1.00,'+foreign+',LHV,bank fee'].join('\n');
+ const req={company_name:'Fixture',jurisdiction:code,currency:base,csv_text:csv,period_start:'2026-10-01',period_end:end,
+ state:'TX',local_evidence:local('TX'),tax_decision:'memo-1'};
+ const draft=prepareStatementReview(req);
+ const [a,b]=draft.balance.links.map(x=>x.id);
+ const evidence_csv=[evidenceHeader,'statement,,'+base+',100,9400,1,main,'+end+',,','statement,,'+foreign+',200,100,1,other,'+end+',,',
+ 'fx,'+base+','+foreign+',0,,,rate-1,'+date+',3,2',
+ ...[['sale',10000],['fee',-300],['refund',-250],['chargeback',-150]].map(([kind,value])=>[kind,a,base,value,'','',kind+'-ref',date,'',''].join(',')),
+ 'fee,'+b+','+foreign+',-100,,,fee-2,'+date+',,'].join('\n');
+ return {...req,evidence_csv};
+}
+for(const code of codes)test(code+' statement to controlled journal and approval',async()=>{
+ const request=fixture(code),store=new InMemoryPackStore();
+ const opened=await createPack(store,{company_id:'tenant',organization_id:'firm',actor:{user_id:'owner'},request});
+ const {balance,pack}=opened.result;
+ assert.deepEqual(balance.holds,[]);
+ assert.equal(balance.taxReviewed,true);
+ assert.ok(balance.tax_review.length);
+ assert.equal(readPackInput((await store.get(opened.record.pack_id))!.input).csv_text,request.csv_text);
+ assert.throws(()=>approvedJournal(opened));
+ const sign=(id:string)=>signOffPack(store,opened.record.pack_id,'tenant',{user_id:id},{pack_hash:pack.pack_hash,accept_open_items:true,note:'Evidence reviewed in fixture'},true);
+ await assert.rejects(sign('owner'),/separate approver/);
+ const signed=await sign('approver');
+ const rows=approvedJournal(signed).split('\r\n').slice(1).map(r=>r.replaceAll('"','').split(','));
+ assert.equal(rows.length,10);
+ for(const cur of [request.currency,rows[8][2]]){
+  assert.equal(rows.filter(r=>r[2]===cur).reduce((n,r)=>n+BigInt(r[4])-BigInt(r[5]),0n),0n);
+ }
+ assert.equal(rows.reduce((n,r)=>n+BigInt(r[7])-BigInt(r[8]),0n),0n);
+ assert.equal(balance.translated_minor['Gateway fees'],'-450');
+ for(const csv of ['',request.evidence_csv.replace('9400','9401'),request.evidence_csv.replace('9400,1','9400,2'),request.evidence_csv.replace(/fx,.*\n/,''),request.evidence_csv.replace('-150','-151')])
+  assert.equal(prepareStatementReview({...request,evidence_csv:csv}).balance.proposed_csv,'');
+});
+for(const state of Object.keys(states))test('US '+state+' requires dated local evidence',()=>{
+ const req={...fixture('US'),state,local_evidence:local(state)};
+ const r=prepareStatementReview(req).balance;
+ assert.ok(r.balanced&&r.taxReviewed);
+ assert.ok(r.sources[0].startsWith('https://'));
+ for(const field of Object.keys(req.local_evidence)){
+  const check=prepareStatementReview({...req,local_evidence:{...req.local_evidence,[field]:''}}).balance;
+  assert.equal(check.taxReviewed,false);assert.equal(check.proposed_csv,r.proposed_csv);
+ }
+});
+test('market dates, duplicate allocation and state coverage',()=>{
+ assert.equal(Object.keys(states).length,51);
+ assert.deepEqual(Object.keys(states).filter(k=>states[k].rate===null),['AK','DE','MT','NH','OR']);
+ assert.equal(standardVatRate('CH','2023-12-31'),null);
+ assert.equal(standardVatRate('CH','2024-01-01'),8.1);
+ assert.equal(standardVatRate('GB','2011-01-04'),20);
+ const t=parseBankStatementCsv(fixture('US').csv_text).transactions[0];
+ const l={date:t.date,currency:t.currency,amount_cents:t.amount_cents,ledger_id:'one'};
+ assert.equal(unreconciledIds([t,{...t,transaction_id:'second'}],[l]).length,2);
+ assert.equal(ledgerOnlyLines([t],[l,{...l,ledger_id:'two'}]).length,2);
+});
+test('payroll, transfer pair, tax and documented rounding without plugs',()=>{
+ const tx=parseBankStatementCsv(['date,amount,currency,description',...['-100.00','100.00','-7.00','-1.00','0.01'].map(v=>date+','+v+',EUR,Fixture')].join('\n')).transactions;
+ const body=[evidenceHeader,'statement,,EUR,1000,201,5,proof,'+end+',,',...tx.map((t,i)=>[['transfer','transfer','payroll','tax','rounding'][i],t.transaction_id,'EUR',t.amount_cents,'','',['pair:a','pair:b','payroll-ref','tax-ref','rounding-ref'][i],date,'',''].join(','))].join('\n');
+ const run=(csv:string)=>balanceReview(tx,'DE','EUR',{start:'2026-10-01',end},csv,'',0,'memo',null);
+ assert.deepEqual(run(body).holds,[]);
+ assert.equal(run(body.replace('pair:b','else:b')).balanced,false);
+ assert.equal(run(body.replace('payroll-ref','')).balanced,false);
+});

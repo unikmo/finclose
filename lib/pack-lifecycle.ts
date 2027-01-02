@@ -223,6 +223,10 @@ export async function signOffPack(
   assertOpen(record);
   const result = await rebuild(store, record, request);
   if (String(input.pack_hash || '') !== result.pack.pack_hash) throw httpError('the pack changed since you reviewed it; reload and review again', 409);
+  if(request.evidence_csv!==undefined||process.env.FINBUKS_PRIVATE_ROOT||process.env.FINCLOSE_RUNTIME_MODE==='PRODUCTION'||process.env.FINCLOSE_RUNTIME_MODE==='PILOT'){
+    if(!result.balance.balanced||!result.balance.taxReviewed)throw httpError('Statement controls and tax evidence are required',409);
+    if(record.created_by===actor.user_id)throw httpError('A separate approver is required',403);
+  }
   const hasHigh = result.pack.exceptions.some(e => e.severity === 'HIGH');
   if (hasHigh) throw httpError('a HIGH exception is still open; resolve it before sign-off', 409);
   const acceptOpen = input.accept_open_items === true;
@@ -245,4 +249,11 @@ export async function deletePack(store: PackStore, packId: string, companyId: st
   const hit = await store.get(packId);
   if (!hit || hit.record.company_id !== companyId) throw httpError('review pack not found', 404);
   await store.delete(packId);
+}
+
+export function approvedJournal({record,result}:LoadedPack){
+ if(record.status!=='SIGNED_OFF'||!record.signoff||record.signoff.by===record.created_by||
+   record.signoff.pack_hash!==result.pack.pack_hash||!result.balance.balanced||!result.balance.taxReviewed||
+   !result.balance.proposed_csv)throw httpError('No verified signed journal for this revision',409);
+ return result.balance.proposed_csv;
 }

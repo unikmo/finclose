@@ -1,6 +1,6 @@
 import {rateEvidence,marketFor, markets, type Market} from './eu-market-review';
 // National profiles are bounded standard-rate references. Special treatments require review.
-export type JurisdictionCode = Market | 'EE' | 'LV' | 'LT' | 'FI' | 'DE' | 'GB' | 'US' | 'GENERIC';
+export type JurisdictionCode = Market | 'EE' | 'LV' | 'LT' | 'FI' | 'DE' | 'GB' | 'US' | 'CH' | 'GE' | 'GENERIC';
 
 export type Jurisdiction = {
   code: JurisdictionCode;
@@ -44,9 +44,15 @@ export const JURISDICTIONS: Record<JurisdictionCode, Jurisdiction> = {
     code: 'DE', name: 'Germany', has_vat: true, vat_status: 'UNVERIFIED',
     standard_rates: [{ from: '2007-01-01', rate: 19 }, { from: '2020-07-01', rate: 16 }, { from: '2021-01-01', rate: 19 }], allowed_rates: [19, 16, 7, 5, 0], authority: 'Federal Central Tax Office / state tax offices', note: unverified
   },
+  CH:{code:'CH',name:'Switzerland',has_vat:true,vat_status:'STANDARD_RATE_CONFIRMED',
+    standard_rates:[{from:'2024-01-01',rate:8.1}],allowed_rates:[8.1,2.6,3.8,0],authority:'Swiss Federal Tax Administration',
+    note:'Check place of supply, liability, accommodation and reduced goods.'},
+  GE:{code:'GE',name:'Georgia',has_vat:true,vat_status:'STANDARD_RATE_CONFIRMED',
+    standard_rates:[{from:'2021-01-01',rate:18}],allowed_rates:[18,0],authority:'Revenue Service of Georgia',
+    note:'Confirm registration, small business regime, reverse charge and exemption.'},
   GB: {
-    code: 'GB', name: 'United Kingdom', has_vat: true, vat_status: 'UNVERIFIED',
-    standard_rates: [{ from: '2011-01-04', rate: 20 }], allowed_rates: [20, 5, 0], authority: 'HM Revenue & Customs (HMRC)', note: unverified
+    code: 'GB', name: 'United Kingdom', has_vat: true, vat_status: 'STANDARD_RATE_CONFIRMED',
+    standard_rates: [{ from: '2011-01-04', rate: 20 }], allowed_rates: [20, 5, 0], authority: 'HM Revenue & Customs (HMRC)', note: 'Check NI goods, reverse charge, exemptions and reduced rates.'
   },
   US: {
     code: 'US', name: 'United States', has_vat: false, vat_status: 'NOT_APPLICABLE',
@@ -71,6 +77,7 @@ export function isKnownJurisdiction(input: unknown): boolean {
 }
 
 export function standardVatRate(code: JurisdictionCode, isoDate: string): number | null {
+  if(['GB','CH','GE'].includes(code)&&(!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)||!Number.isFinite(Date.parse(isoDate))||new Date(isoDate).toISOString().slice(0,10)!==isoDate||isoDate>'2027-01-02'))return null;
   const profile = marketFor(code);
   // Preserve the pre-September 2024 Finnish schedule separately from the 25.5% profile.
   if(code==='FI' && isoDate>='2013-01-01' && isoDate<'2024-09-01' &&

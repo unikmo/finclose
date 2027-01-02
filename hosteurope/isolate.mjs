@@ -6,7 +6,7 @@ const out=process.argv[2];
 process.umask(0o077);
 mkdirSync(out,{mode:0o700});
 const sources=['start','pilot','rehearsal','fx','review','vault'].map(n=>'hosteurope/'+n+'.mjs')
- .concat(['statement-intake','statement-prep','statement-accounting','categorisation-engine','reconciliation','jurisdictions','eu-market-review','review-pack'].map(n=>'lib/'+n+'.ts'));
+ .concat(['balance-control','state-references','strict-statement','statement-intake','statement-prep','statement-accounting','categorisation-engine','reconciliation','jurisdictions','eu-market-review','review-pack'].map(n=>'lib/'+n+'.ts'));
 function emit(name,data){
  if(name.includes('..')||name.startsWith('/'))throw Error('unsafe path');
  const dest=join(out,name);

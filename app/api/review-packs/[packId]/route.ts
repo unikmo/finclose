@@ -1,3 +1,4 @@
+import {approvedJournal} from '../../../../lib/pack-lifecycle';
 import { NextRequest, NextResponse } from 'next/server';
 import { statusFor } from '../../../../lib/finclose-backend';
 import { authorisePackCall, documentStore, httpError, packStore, readJsonBody } from '../../../../lib/pack-route-support';
@@ -26,6 +27,7 @@ async function view(loaded: LoadedPack) {
   const vat = summariseVat(loaded.result.pack);
   const branding = await brandingForOrganization(loaded.record.organization_id).catch(() => null);
   return {
+    signed_journal_csv: loaded.record.status==='SIGNED_OFF'&&loaded.result.balance.balanced&&loaded.result.balance.taxReviewed&&loaded.record.signoff?.pack_hash===loaded.result.pack.pack_hash&&loaded.record.signoff.by!==loaded.record.created_by ? approvedJournal(loaded):undefined,
     record: loaded.record,
     ...loaded.result,
     markdown: brandPackMarkdown(loaded.result.markdown, branding),
