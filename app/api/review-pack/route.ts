@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateRequest } from '../../../lib/managed-auth';
-import { requireCompanyAccess } from '../../../lib/tenancy';
+import {authoriseIdentity} from '../../../lib/pack-route-support';
+import {boundedJsonText,validateStatement} from '../../../lib/strict-statement';
 import { statusFor } from '../../../lib/finclose-backend';
 import { isRealDataMode } from '../../../lib/runtime-mode';
 import { MAX_STATEMENT_CHARS, prepareStatementReview } from '../../../lib/statement-prep';
@@ -28,7 +29,8 @@ export async function POST(req: NextRequest) {
     const auth = await authenticateRequest(req);
     const declared = Number(req.headers.get('content-length') || 0);
     if (declared > MAX_STATEMENT_CHARS * 2) throw httpError('request is too large', 413);
-    const raw = await req.text();
+    const strict = isRealDataMode() || !!process.env.FINBUKS_PRIVATE_ROOT;
+    const raw = strict ? await boundedJsonText(req,MAX_STATEMENT_CHARS*2) : await req.text();
     if (raw.length > MAX_STATEMENT_CHARS * 2) throw httpError('request is too large', 413);
     let body: Record<string, unknown>;
     try {
@@ -38,14 +40,10 @@ export async function POST(req: NextRequest) {
     }
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw httpError('request body must be a JSON object', 400);
 
-    if (isRealDataMode()) {
-      if (auth.kind !== 'customer') throw httpError('sign in to prepare a review pack', 401);
-      if (process.env.FINCLOSE_STATEMENT_PREP_ENABLED !== 'true') {
-        throw httpError('statement preparation is not enabled for real data in this deployment', 403);
-      }
-      const companyId = String(body.company_id || '').trim();
-      if (!companyId) throw httpError('company_id is required in real-data mode', 400);
-      await requireCompanyAccess(companyId, auth.user, 'ACCOUNTANT');
+    if (strict) {
+      if(auth.kind!=='customer') throw httpError('Sign in required',401);
+      await authoriseIdentity(auth,body.company_id,'ACCOUNTANT',20);
+      validateStatement(body.csv_text);
     }
 
     return NextResponse.json(prepareStatementReview(body), { headers: { 'Cache-Control': 'no-store' } });

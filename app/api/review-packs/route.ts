@@ -1,3 +1,5 @@
+import {validateStatement} from '../../../lib/strict-statement';
+import {isRealDataMode} from '../../../lib/runtime-mode';
 import { NextRequest, NextResponse } from 'next/server';
 import { statusFor } from '../../../lib/finclose-backend';
 import { authorisePackCall, packStore, readJsonBody } from '../../../lib/pack-route-support';
@@ -15,6 +17,7 @@ export async function POST(req: NextRequest) {
     const body = await readJsonBody(req, MAX_STATEMENT_CHARS);
     const caller = await authorisePackCall(req, body.company_id, 'ACCOUNTANT', 20);
     const { company_id: _ignored, ...request } = body;
+    if(isRealDataMode() || process.env.FINBUKS_PRIVATE_ROOT) validateStatement(request.csv_text);
     const created = await createPack(await packStore(), { company_id: caller.company_id, organization_id: caller.organization_id, actor: { user_id: caller.user_id }, request });
     return NextResponse.json({ record: created.record, ...created.result }, { status: 201, headers: NO_STORE });
   } catch (error) {

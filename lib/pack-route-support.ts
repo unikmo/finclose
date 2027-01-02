@@ -1,3 +1,4 @@
+import {boundedJsonText} from './strict-statement';
 import type { NextRequest } from 'next/server';
 import { authenticateRequest } from './managed-auth';
 import { requireCompanyAccess, type OrganizationRole } from './tenancy';
@@ -78,6 +79,7 @@ export async function authoriseIdentity(auth: Identity, companyIdInput: unknown,
     await (limiter || sharedLimiter)(`pack:${caller.user_id}`, limit, 60_000);
     return caller;
   }
+  if(process.env.FINBUKS_PRIVATE_ROOT && auth.kind!=='customer') throw httpError('Sign in required',401);
   if(auth.kind==='customer'&&process.env.FINBUKS_PRIVATE_ROOT){
     const owner=auth.user.user_id;
     checkRateLimit('pack:'+owner,limit,60000);
@@ -91,7 +93,7 @@ export async function authoriseIdentity(auth: Identity, companyIdInput: unknown,
 export async function readJsonBody(req: NextRequest, maxChars: number): Promise<Record<string, unknown>> {
   const declared = Number(req.headers.get('content-length') || 0);
   if (declared > maxChars * 2) throw httpError('request is too large', 413);
-  const raw = await req.text();
+  const raw = (isRealDataMode() || process.env.FINBUKS_PRIVATE_ROOT) ? await boundedJsonText(req,maxChars*2) : await req.text();
   if (raw.length > maxChars * 2) throw httpError('request is too large', 413);
   let body: unknown;
   try {

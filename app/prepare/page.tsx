@@ -3,7 +3,7 @@
 import {markets,marketFor} from '../../lib/eu-market-review';
 import Link from 'next/link';
 import { useState } from 'react';
-import { decodeStatementBytes } from '../../lib/statement-decode';
+import {validateStatement} from '../../lib/strict-statement';
 
 type Exception = {
   code: string;
@@ -69,8 +69,14 @@ export default function PreparePage() {
 
   async function onFile(file: File | undefined) {
     if (!file) return;
-    setFileName(file.name);
-    setCsvText(decodeStatementBytes(new Uint8Array(await file.arrayBuffer())).text);
+    setFileName(''); setCsvText(''); setResult(null); setError('');
+    try {
+      if(!/\.csv$/i.test(file.name)||file.size>2_000_000||!['','text/plain','text/csv','application/vnd.ms-excel'].includes(file.type))
+        throw new Error('Choose a plain UTF-8 CSV up to 2 MB.');
+      const csv=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+      validateStatement(csv);
+      setFileName(file.name); setCsvText(csv);
+    } catch(error) {setError((error as Error).message);}
   }
 
   async function submit(event: React.FormEvent) {
