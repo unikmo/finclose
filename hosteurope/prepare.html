@@ -8,7 +8,7 @@ header{border-bottom:1px solid #637689;padding:12px 0;color:#f4c065}section{padd
 <form id="account"><label>Test email<input name="email" type="email" placeholder="owner@example.invalid" required></label><label>Test password · at least 15 characters<input name="password" type="password" minlength="15" required autocomplete="off"></label><button value="register">Create test account</button> <button value="login">Sign in</button></form>
 <main hidden><button id="logout">Sign out</button>
 <section><h2>Match statement rows</h2>
-<label>Base currency<select id="base"><option>USD</option><option>GEL</option><option>EUR</option><option>GBP</option></select></label>
+<label>Base currency<select id="base"><option>USD</option><option>GEL</option><option>EUR</option><option>GBP</option><option>CZK</option><option>HUF</option><option>PLN</option><option>SEK</option><option>DKK</option><option>XAF</option><option>TZS</option><option>ZAR</option><option>MUR</option></select></label>
 <label>Choose synthetic.csv or use the example<input id="file" type="file" accept=".csv"></label>
 <label>Statement<textarea id="csv" rows="4">date,amount,currency,counterparty,description
 2026-04-04,250.00,USD,SYNTHETIC,sale
@@ -20,6 +20,6 @@ header{border-bottom:1px solid #637689;padding:12px 0;color:#f4c065}section{padd
 <label>Saved review packs<select id="packs"></select></label><button id="export">Export review CSV</button> <button id="reuse">Load saved rates</button>
 <pre id="output"></pre></section>
 <section><h2>Review collected tax</h2><p>Monthly evidence only. Texas retail goods need a documented local rate. Georgia, Estonia, Germany and the UK support standard domestic sales only. A reviewer must decide eligibility.</p>
-<label>Market<select id="market"><option>TX</option><option>MA</option><option>MI</option><option>GE</option><option>EE</option><option>DE</option><option>GB</option><optgroup label="EU national rates – evidence required"><option>AT</option><option>BE</option><option>DK</option><option>ES</option><option>FI</option><option>FR</option><option>IE</option><option>IT</option><option>LT</option><option>LV</option><option>NL</option><option>PL</option><option>PT</option><option>SE</option></optgroup></select></label>
+<label>Market<select id="market"><option>TX</option><option>MA</option><option>MI</option><option>GE</option><option>EE</option><option>DE</option><option>GB</option><optgroup label="EU national rates – evidence required"><option>AT</option><option>BE</option><option>DK</option><option>ES</option><option>FI</option><option>FR</option><option>IE</option><option>IT</option><option>LT</option><option>LV</option><option>NL</option><option>PL</option><option>PT</option><option>SE</option><option>BG</option><option>HR</option><option>CY</option><option>CZ</option><option>GR</option><option>HU</option><option>LU</option><option>MT</option><option>RO</option><option>SK</option><option>SI</option></optgroup><optgroup label="Africa · evidence required"><option>CM</option><option>TZ</option><option>ZA</option><option>MU</option></optgroup></select></label>
 <label>Sample sales and remittances · minor units<textarea id="evidence" rows="13"></textarea></label><button id="tax">Check evidence</button><pre id="taxout"></pre></section></main>
 <script src="/prepare.js"></script></html>

@@ -5,7 +5,7 @@ import {standardVatRate,normaliseJurisdiction} from '../lib/jurisdictions.ts';
 import {prepareStatementReview} from '../lib/statement-prep.ts';
 import {liability} from '../hosteurope/review.mjs';
 
-const rates={FR:20,IT:22,ES:21,NL:21,BE:21,AT:20,IE:23,PL:23,SE:25,DK:25,PT:23,FI:25.5,LV:21,LT:21};
+const rates={FR:20,IT:22,ES:21,NL:21,BE:21,AT:20,IE:23,PL:23,SE:25,DK:25,PT:23,FI:25.5,LV:21,LT:21,BG:20,HR:25,CY:19,CZ:21,GR:24,HU:27,LU:17,MT:18,RO:21,SK:23,SI:22,CM:19.25,TZ:18,ZA:15,MU:15};
 for(const [code,rate] of Object.entries(rates)){
  const market=markets[code as keyof typeof markets];
  test(code+' national standard comparison and scope stops',()=>{
@@ -13,15 +13,18 @@ for(const [code,rate] of Object.entries(rates)){
   assert.equal(standardVatRate(normaliseJurisdiction(code),market.from),rate);
   assert.ok(market.sources.every(url=>url.startsWith('https://')));
   const sale={id:'sale',currency:market.currency,net:10000,collected:100*rate,date:'2026-10-12',invoice:'invoice-1',
-   decision:'reviewer-1',registered:true,domestic:true,territoryEvidence:'address-1',taxPointEvidence:'delivery-1',
+   mainland:true,buyerRegistered:true,withholdingAgent:false,paymentEvidence:'bank-1',surchargeEvidence:'local-1',decision:'reviewer-1',registered:true,domestic:true,territoryEvidence:'address-1',taxPointEvidence:'delivery-1',
    reverseCharge:false,specialScheme:false,marketplace:false,category:'standard-domestic'};
   const compare=(change={})=>{
    const x={...sale,...change};
    return liability({market:code,period:x.date.slice(0,7),sales:[x],remittances:[]});
   };
+  if(code==='TZ') for(const x of [{mainland:false},{buyerRegistered:false},{withholdingAgent:true},{paymentEvidence:''}]) assert.equal(compare(x).expected,null);
+  if(code==='CM') assert.equal(compare({surchargeEvidence:''}).expected,null);
+  assert.equal(compare({date:'2027-01-01'}).expected,code==='IE'?2300:null);
   assert.equal(compare().expected,100*rate);
   assert.equal(compare({category:'exempt',certificate:'authority-evidence'}).expected,0);
-  for(const change of [{category:'exempt'},{date:'1990-01-01'},{date:'2027-01-01'},{reverseCharge:true},{specialScheme:true},
+  for(const change of [{category:'exempt'},{date:'1990-01-01'},{date:'2027-02-01'},{reverseCharge:true},{specialScheme:true},
    {registered:false},{territoryEvidence:''},{taxPointEvidence:''},{domestic:false},{marketplace:true}])
     assert.equal(compare(change).expected,null,JSON.stringify(change));
  });
@@ -39,8 +42,11 @@ for(const [code,rate] of Object.entries(rates)){
   const doc=result.pack.entries.find(e=>e.amount_cents===-2500)!;
   const linked=prepareStatementReview(input,undefined,{document_links:{[doc.transaction_id]:['synthetic-receipt']}});
   const row=reviewJournal(code,linked.pack.entries,true).rows.find(r=>r.id===doc.transaction_id)!;
+  const clearing=reviewJournal(code,[{...linked.pack.entries[0],category_code:'REVENUE_PAYOUT'}],true).rows[0];
+  assert.ok(clearing.flags.includes('MATCH_CLEARING_EVIDENCE'));
+  assert.equal(clearing.debit,'Processor clearing');
   assert.equal(row.credit,'Bank');
-  assert.equal(row.minor,2500);
+  assert.equal(row.minor,code==="CM"?25:2500);
   assert.ok(!row.flags.includes('MISSING_RECEIPT_OR_INVOICE'));
   assert.equal(linked.pack.entries.find(e=>e.transaction_id===doc.transaction_id)?.status,'NEEDS_REVIEW');
  });

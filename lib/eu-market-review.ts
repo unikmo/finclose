@@ -73,10 +73,11 @@ export const markets = {
     "name": "Ireland",
     "rate": 23,
     "from": "2021-03-01",
-    "through": "2026-12-31",
+    "through": "2027-01-31",
     "currency": "EUR",
     "note": "Confirm Republic of Ireland supply location. Check temporary sector rates and Northern Ireland.",
     "sources": [
+      "https://www.revenue.ie/en/vat/vat-rates/search-vat-rates/current-vat-rates.aspx",
       "https://www.revenue.ie/en/vat/vat-rates/historical-vat-rates/index.aspx"
     ]
   },
@@ -160,6 +161,173 @@ export const markets = {
       "https://www.vmi.lt/evmi/pridetines-vertes-mokestis2?inheritRedirect=true",
       "https://e-seimas.lrs.lt/rs/legalact/TAD/TAIS.365977/"
     ]
+  },
+  "BG": {
+    "name": "Bulgaria",
+    "rate": 20,
+    "currency": "EUR",
+    "note": "Check euro transition and prior BGN credit notes.",
+    "from": "2026-07-13",
+    "through": "2026-12-31",
+    "sources": [
+      "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/",
+      "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.pr260101~c830245e42.en.html"
+    ]
+  },
+  "HR": {
+    "name": "Croatia",
+    "rate": 25,
+    "currency": "EUR",
+    "note": "Check reduced tourism and accommodation categories.",
+    "from": "2026-07-13",
+    "through": "2026-12-31",
+    "sources": [
+      "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/"
+    ]
+  },
+  "CY": {
+    "name": "Cyprus",
+    "rate": 19,
+    "currency": "EUR",
+    "note": "Confirm VAT territory and property treatment.",
+    "from": "2026-07-13",
+    "through": "2026-12-31",
+    "sources": [
+      "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/"
+    ]
+  },
+  "CZ": {
+    "name": "Czechia",
+    "rate": 21,
+    "currency": "CZK",
+    "note": "Confirm domestic reverse charge and tax point.",
+    "from": "2026-07-13",
+    "through": "2026-12-31",
+    "sources": [
+      "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/"
+    ]
+  },
+  "GR": {
+    "name": "Greece",
+    "rate": 24,
+    "currency": "EUR",
+    "note": "Check island relief and Greek EL VAT identifiers.",
+    "from": "2026-07-13",
+    "through": "2026-12-31",
+    "sources": [
+      "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/"
+    ]
+  },
+  "HU": {
+    "name": "Hungary",
+    "rate": 27,
+    "currency": "HUF",
+    "note": "Check invoice conversion and domestic reverse charge.",
+    "from": "2026-07-13",
+    "through": "2026-12-31",
+    "sources": [
+      "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/"
+    ]
+  },
+  "LU": {
+    "name": "Luxembourg",
+    "rate": 17,
+    "currency": "EUR",
+    "note": "Exclude intermediate and super-reduced categories.",
+    "from": "2026-07-13",
+    "through": "2026-12-31",
+    "sources": [
+      "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/"
+    ]
+  },
+  "MT": {
+    "name": "Malta",
+    "rate": 18,
+    "currency": "EUR",
+    "note": "Verify registration regime and special categories.",
+    "from": "2026-07-13",
+    "through": "2026-12-31",
+    "sources": [
+      "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/"
+    ]
+  },
+  "RO": {
+    "name": "Romania",
+    "rate": 21,
+    "currency": "RON",
+    "note": "Check transition invoices and cash accounting.",
+    "from": "2026-07-13",
+    "through": "2026-12-31",
+    "sources": [
+      "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/"
+    ]
+  },
+  "SK": {
+    "name": "Slovakia",
+    "rate": 23,
+    "currency": "EUR",
+    "note": "Check classification against national reduced-rate schedules.",
+    "from": "2026-07-13",
+    "through": "2026-12-31",
+    "sources": [
+      "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/",
+      "https://www.financnasprava.sk/sk/podnikatelia/dane/dan-z-pridanej-hodnoty/sadzby-dane/"
+    ]
+  },
+  "SI": {
+    "name": "Slovenia",
+    "rate": 22,
+    "currency": "EUR",
+    "note": "Check reduced rates and property treatment.",
+    "from": "2026-07-13",
+    "through": "2026-12-31",
+    "sources": [
+      "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/"
+    ]
+  },
+  "CM": {
+    "name": "Cameroon",
+    "rate": 19.25,
+    "currency": "XAF",
+    "note": "Combined 17.5% plus municipal surcharge of 10% of VAT. Verify withholding and whole francs.",
+    "from": "2026-01-01",
+    "through": "2026-12-31",
+    "sources": [
+      "https://www.impots.cm/sites/default/files/documents/ok%20DEPLIANT%20TVA%20et%20DA.pdf#page=2"
+    ]
+  },
+  "TZ": {
+    "name": "Tanzania",
+    "rate": 18,
+    "currency": "TZS",
+    "note": "Mainland only. Check withholding and potential 16% electronic payments to unregistered buyers. Exclude Zanzibar.",
+    "from": "2026-01-01",
+    "through": "2026-12-31",
+    "sources": [
+      "https://www.tumemadini.go.tz/media/uploads/publications/2025/07/02/THE_FINANCE_ACT_2025.pdf#page=64"
+    ]
+  },
+  "ZA": {
+    "name": "South Africa",
+    "rate": 15,
+    "currency": "ZAR",
+    "note": "Check vendor registration, zero-rated supplies and imported services.",
+    "from": "2026-02-25",
+    "through": "2026-12-31",
+    "sources": [
+      "https://www.sars.gov.za/tax-rates/other-taxes/"
+    ]
+  },
+  "MU": {
+    "name": "Mauritius",
+    "rate": 15,
+    "currency": "MUR",
+    "note": "Check registration, zero-rating and imported services.",
+    "from": "2026-01-01",
+    "through": "2026-12-31",
+    "sources": [
+      "https://mra.mu/index.php/taxes-duties/overview-of-taxes"
+    ]
   }
 } as const;
 
@@ -184,16 +352,20 @@ function cell(value: string | number) {
 }
 export function reviewJournal(code: string, entries: ProposedEntry[], registered: boolean) {
   const p = marketFor(code);
-  if (!p) throw new Error('Unknown EU review profile');
+  if (!p) throw new Error('Unknown market review profile');
   const rows = entries.map(e=>{
     const payment = e.category_code === 'PAYROLL';
     const transfer = ['TRANSFER','OWNER_FUNDING','LOAN','REVENUE_PAYOUT','TAXES_AND_DUTIES','DIVIDENDS'].includes(e.category_code);
     const flags = ['REVIEW_ACCOUNT_MAPPING'];
+    if (code==='TZ') flags.push('VERIFY_MAINLAND_PAYMENT_METHOD_AND_WITHHOLDING');
+    if (code==='CM') flags.push('CHECK_MUNICIPAL_SURCHARGE_AND_WITHHOLDING');
+    if (code==='ZA'||code==='MU') flags.push('CHECK_IMPORTED_SERVICES_AND_ZERO_RATING');
     const inWindow = e.date >= p.from && e.date <= p.through;
     if (!inWindow) flags.push('OUTSIDE_VERIFIED_WINDOW');
     if (payment) flags.push('MATCH_PAYROLL_PROVIDER_REPORT');
     else if (transfer) flags.push('MATCH_CLEARING_EVIDENCE');
     else {
+      flags.push('CHECK_CROSS_BORDER_STATUS');
       if (!registered) flags.push('CHECK_REGISTRATION');
       flags.push('CONFIRM_SUPPLY_DATE_AND_TERRITORY','CHECK_EXEMPTION_OR_REDUCED_RATE');
       if (e.vat_treatment.includes('REVERSE_CHARGE') || e.currency!==p.currency)
@@ -203,9 +375,9 @@ export function reviewJournal(code: string, entries: ProposedEntry[], registered
     const fx = e.currency!==p.currency;
     if (fx) flags.push('REQUIRE_DATED_FX_EVIDENCE');
     const other = accounts[e.category_code] || 'Suspense';
-    const eligible = inWindow && registered && !payment && !transfer && !fx &&
+    const eligible = code!=="TZ" && inWindow && registered && !payment && !transfer && !fx &&
       ['INPUT_VAT_DOMESTIC','OUTPUT_VAT_DOMESTIC'].includes(e.vat_treatment);
-    return {id:e.transaction_id,date:e.date,currency:e.currency,minor:Math.abs(e.amount_cents),
+    return {id:e.transaction_id,date:e.date,currency:e.currency,minor:Math.abs(e.amount_cents)/(e.currency==="XAF"?100:1),
       debit:e.amount_cents<0?other:'Bank',credit:e.amount_cents<0?'Bank':other,
       reference_percent:eligible?p.rate:null,flags};
   });

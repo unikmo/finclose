@@ -26,14 +26,13 @@ Shared evidence for every row below is partial. lib/statement-intake.ts parses s
 |---|---|
 | Germany | DE standard comparison, DATEV draft fails full published layout coverage. No certified Lexoffice, sevDesk or DATEV import. |
 | Estonia | EE standard-rate windows. Reduced treatment, KMD and local ledger acceptance unverified. |
-| Finland, Latvia, Lithuania | Existing unverified suggestions. Snapshot comparison requires manual review. |
-| France, Italy, Spain, Netherlands, Belgium, Austria, Ireland, Poland, Sweden, Denmark, Portugal | EU standard-rate reference only. No dated national rule engine, local chart or verified import file. |
+| EU excluding DE and EE | 25 dated standard references, mandatory exception review, gross journal CSV. Verify territory, registration and tax point separately. |
 | UK | GB standard comparison. No verified Xero or FreeAgent import, VAT filing or annual submission. |
 | US | TX requires sourced local rate. MA and MI require zero local evidence and integral-cent results. Standard retail goods only. No automated nexus, all-state rules or live QuickBooks validation. |
 | Georgia | Ordinary domestic VAT comparison and NBG reference quotes. No special-regime decision, statutory return or local ledger template. |
-| Cameroon | Setup fields only for this workflow. No verified local pack. |
+| Cameroon, Tanzania, South Africa, Mauritius | Evidence-gated comparisons and gross generic journals. No statutory filing or native ledger validation. Tanzania excludes Zanzibar, unregistered buyers and withholding scenarios. Cameroon includes municipal surcharge. |
 
-Source for the 14 review-only comparisons is the [EU VAT table](https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/), last checked there on 13 July 2026. That is a reference date, never a legal effective date. National sources for dated comparisons are attached in review.mjs. Provider references are listed in README.md. Obtain authorized sandbox companies and account/tax-code mappings for provider round trips before representing drafts as accepted files.
+See lib/eu-market-review.ts for each review window and its sources. Dates bound review evidence, not legislative commencement. The EU table snapshot starts 13 July 2026. January 2027 is covered for Ireland only among these 29 profiles. Provider references are listed in README.md. Obtain authorized sandbox companies and account/tax-code mappings for provider round trips before representing drafts as accepted files.
 
 Automatic quotes use only the selected date and currencies. ECB supports EUR pairs, NBG supports GEL pairs, including USD. No inferred weekend, triangulation or substitute quote. Verify the accounting policy separately. Rates are normalized to 12 places before minor-unit rounding. Check hosteurope/rehearsal.test.mjs, eu.test.mjs, pilot.test.mjs and provider.test.mjs.
 

@@ -14,6 +14,7 @@ for(const name of routes){
 for(const [file,mime] of [['sitemap.xml','application/xml'],['robots.txt','text/plain'],['icon.png','image/png']]){
  assets.set('/'+file,[readFileSync('.next/server/app/'+file+'.body'),mime]);
 }
+assets.set('/coverage',[readFileSync('coverage.html'),'text/html; charset=utf-8']);
 const types={'.css':'text/css','.js':'text/javascript','.woff2':'font/woff2','.png':'image/png','.svg':'image/svg+xml'};
 for(const [dir,prefix] of [['.next/static','/_next/static/'],['public/brand','/brand/']]){
  for(const file of readdirSync(dir,{recursive:true})){
@@ -37,6 +38,7 @@ createServer((req,res)=>{
  if(path==='/api/health'||path==='/api/runtime')return send(200,JSON.stringify({ok:true,mode:'PUBLIC_PREVIEW',hosting:'Host Europe',revision,accounts:false,uploads:false,real_data_allowed_by_config:false}));
  if(path.startsWith('/api/'))return closed();
  if(pages.has(path)){
+  res.setHeader('Link','</coverage>; rel="related"; title="Market coverage"');
   res.setHeader('Vary','RSC');
   const rsc=req.headers.rsc==='1';
   return send(200,pages.get(path)[rsc?1:0],rsc?'text/x-component':'text/html; charset=utf-8');

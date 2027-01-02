@@ -16,12 +16,12 @@ export type Jurisdiction = {
 const unverified = 'Rates are unverified: not checked against the tax authority\'s own site. Confirm before use.';
 
 export const JURISDICTIONS: Record<JurisdictionCode, Jurisdiction> = {
-  ...Object.fromEntries((["FR","IT","ES","NL","BE","AT","IE","PL","SE","DK","PT"] as const).map(code=>{
+  ...Object.fromEntries((Object.keys(markets) as Market[]).filter(code=>!['FI','LV','LT'].includes(code)).map(code=>{
     const profile = markets[code];
     return [code,{code, name:profile.name,has_vat:true,vat_status:'STANDARD_RATE_CONFIRMED',
       standard_rates:[{from:profile.from,rate:profile.rate}],allowed_rates:[profile.rate,0],
       authority:profile.sources[0],note:profile.note}];
-  })) as Record<'FR'|'IT'|'ES'|'NL'|'BE'|'AT'|'IE'|'PL'|'SE'|'DK'|'PT', Jurisdiction>,
+  })) as Record<Exclude<Market,'FI'|'LV'|'LT'>, Jurisdiction>,
   EE: {
     code: 'EE', name: 'Estonia', has_vat: true, vat_status: 'STANDARD_RATE_CONFIRMED',
     standard_rates: [{ from: '2024-01-01', rate: 22 }, { from: '2025-07-01', rate: 24 }],
@@ -61,13 +61,13 @@ export const JURISDICTIONS: Record<JurisdictionCode, Jurisdiction> = {
 
 export function normaliseJurisdiction(input: unknown): JurisdictionCode {
   const code = String(input ?? '').trim().toUpperCase();
-  const alias = code === 'UK' ? 'GB' : code;
-  return alias in JURISDICTIONS ? (alias as JurisdictionCode) : 'GENERIC';
+  const alias = code === 'UK' ? 'GB' : code === 'EL' ? 'GR' : code;
+  return Object.hasOwn(JURISDICTIONS,alias) ? (alias as JurisdictionCode) : 'GENERIC';
 }
 
 export function isKnownJurisdiction(input: unknown): boolean {
   const code = String(input ?? '').trim().toUpperCase();
-  return (code === 'UK' ? 'GB' : code) in JURISDICTIONS;
+  return Object.hasOwn(JURISDICTIONS,code === 'UK' ? 'GB' : code === 'EL' ? 'GR' : code);
 }
 
 export function standardVatRate(code: JurisdictionCode, isoDate: string): number | null {

@@ -126,10 +126,11 @@ export function prepareStatementReview(request: StatementPrepRequest, generatedA
     closing_balance_cents: closingBalance,
     period: { start: periodStart, end: periodEnd }
   });
+  if(transactions.some(tx=>tx.currency==='XAF' && tx.amount_cents%100!==0)) throw httpError('XAF requires whole francs',400);
   const currencyById = new Map(transactions.map(tx => [tx.transaction_id, tx.currency] as const));
   const suggestions = profile ? adjusted.suggestions.map(s=>({
     ...s, needs_review:true,
-    vat_rate:currencyById.get(s.transaction_id)===currencyInput && (s.vat_treatment==='INPUT_VAT_DOMESTIC'||s.vat_treatment==='OUTPUT_VAT_DOMESTIC') ? s.vat_rate : null
+    vat_rate:jurisdictionInput!=="TZ" && currencyInput===profile.currency && currencyById.get(s.transaction_id)===currencyInput && (s.vat_treatment==='INPUT_VAT_DOMESTIC'||s.vat_treatment==='OUTPUT_VAT_DOMESTIC') ? s.vat_rate : null
   })) : adjusted.suggestions;
   const pack = buildReviewPack({
     company: { name: companyName, jurisdiction: jurisdictionInput, vat_registered: vatRegistered },
