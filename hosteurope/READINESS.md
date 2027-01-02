@@ -32,7 +32,7 @@ Shared evidence for every row below is partial. lib/statement-intake.ts parses s
 | Georgia | Ordinary domestic VAT comparison and NBG reference quotes. No special-regime decision, statutory return or local ledger template. |
 | Cameroon, Tanzania, South Africa, Mauritius | Evidence-gated comparisons and gross generic journals. No statutory filing or native ledger validation. Tanzania excludes Zanzibar, unregistered buyers and withholding scenarios. Cameroon includes municipal surcharge. |
 
-See lib/eu-market-review.ts for each review window and its sources. Dates bound review evidence, not legislative commencement. The EU table snapshot starts 13 July 2026. January 2027 is covered for Ireland only among these 29 profiles. Provider references are listed in README.md. Obtain authorized sandbox companies and account/tax-code mappings for provider round trips before representing drafts as accepted files.
+See lib/eu-market-review.ts for each review window and its sources. Dates bound review evidence, not legislative commencement. The EU table snapshot starts 13 July 2026. See [the January review log](JANUARY-2027.md) for verified dates and manual stops. Provider references are listed in README.md. Obtain authorized sandbox companies and account/tax-code mappings for provider round trips before representing drafts as accepted files.
 
 Automatic quotes use only the selected date and currencies. ECB supports EUR pairs, NBG supports GEL pairs, including USD. No inferred weekend, triangulation or substitute quote. Verify the accounting policy separately. Rates are normalized to 12 places before minor-unit rounding. Check hosteurope/rehearsal.test.mjs, eu.test.mjs, pilot.test.mjs and provider.test.mjs.
 

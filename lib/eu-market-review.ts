@@ -16,10 +16,11 @@ export const markets = {
     "name": "Italy",
     "rate": 22,
     "from": "2013-10-01",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "currency": "EUR",
     "note": "Confirm ordinary IVA and invoice timing. Refer split payment and domestic reverse charges.",
     "sources": [
+      "https://agenziaentrate.gov.it/portale/web/english/general-vat-rules-and-rates",
       "https://www.fiscooggi.it/portale/-/iva-ordinaria-dal-21-al-22-le-istruzioni-ora-come-allora"
     ]
   },
@@ -27,10 +28,11 @@ export const markets = {
     "name": "Spain",
     "rate": 21,
     "from": "2012-09-01",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "currency": "EUR",
     "note": "Mainland and Balearic IVA only. Route Canary Islands, Ceuta and Melilla separately.",
     "sources": [
+      "https://sede.agenciatributaria.gob.es/Sede/iva/calculo-iva-repercutido-clientes/tipos-impositivos-iva.html",
       "https://boe.es/buscar/act.php?id=BOE-A-1992-28740&lang=es&p=20260930&tn=1"
     ]
   },
@@ -38,10 +40,11 @@ export const markets = {
     "name": "Netherlands",
     "rate": 21,
     "from": "2012-10-01",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "currency": "EUR",
     "note": "European Netherlands only. Check KOR participation before charging VAT.",
     "sources": [
+      "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/btw_berekenen_aan_uw_klanten/btw_berekenen/btw_tarief/",
       "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/tarieven_en_vrijstellingen/goederen_diensten_21_btw/",
       "https://zoek.officielebekendmakingen.nl/stb-2012-364.html"
     ]
@@ -62,10 +65,11 @@ export const markets = {
     "name": "Austria",
     "rate": 20,
     "from": "2026-07-01",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "currency": "EUR",
     "note": "UStG §10 version date. Refer special territorial and reduced-rate supplies.",
     "sources": [
+      "https://www.usp.gv.at/themen/steuern-finanzen/umsatzsteuer-ueberblick/steuersaetze-und-steuerbefreiungen-der-umsatzsteuer.html",
       "https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&FassungVom=2026-10-17&Gesetzesnummer=10004873&Paragraf=10&ShowPrintPreview=True"
     ]
   },
@@ -85,10 +89,11 @@ export const markets = {
     "name": "Poland",
     "rate": 23,
     "from": "2011-01-01",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "currency": "PLN",
     "note": "Confirm applicable classification, split payment and invoice currency.",
     "sources": [
+      "https://podatki.gov.pl/en/value-added-tax/general-vat-rules-and-rates",
       "https://podatki.gov.pl/podatki-firmowe/vat/stawki-i-limity?altTemplate=ArticlePdf&download=True"
     ]
   },
@@ -96,10 +101,11 @@ export const markets = {
     "name": "Sweden",
     "rate": 25,
     "from": "2023-07-01",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "currency": "SEK",
-    "note": "VAT Act 2023:200 version date. Refer food, publishing and transport.",
+    "note": "VAT Act 2023:200 version date. Refer food, publishing and transport. Check new treatment of certain control and parking fees from April 2027.",
     "sources": [
+      "https://www.skatteverket.se/foretag/moms/momssatser.4.58d555751259e4d66168000409.html",
       "https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/mervardesskattelag-2023200_sfs-2023-200/"
     ]
   },
@@ -107,10 +113,11 @@ export const markets = {
     "name": "Denmark",
     "rate": 25,
     "from": "1992-01-01",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "currency": "DKK",
     "note": "Confirm Danish VAT territory. Greenland and Faroe Islands require separate analysis.",
     "sources": [
+      "https://skat.dk/erhverv/moms/i-gang-med-moms",
       "https://skat.dk/en-us/businesses/vat/get-started-on-vat",
       "https://www.retsinformation.dk/eli/lta/1992/140"
     ]
@@ -119,10 +126,11 @@ export const markets = {
     "name": "Portugal",
     "rate": 23,
     "from": "2011-01-01",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "currency": "EUR",
     "note": "Mainland only. Refer Madeira and Azores before applying a rate.",
     "sources": [
+      "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/civa_rep/pages/iva18.aspx",
       "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/civa_rep/Pages/iva18.aspx",
       "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/civa_rep/ra/Pages/iva18ra_202008.aspx"
     ]
@@ -131,10 +139,11 @@ export const markets = {
     "name": "Finland",
     "rate": 25.5,
     "from": "2024-09-01",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "currency": "EUR",
     "note": "Check delivery and advance-payment dates and the Åland tax boundary.",
     "sources": [
+      "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/rates-of-vat/",
       "https://www.vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/rates-of-vat/the-changes-to-VAT-rates/"
     ]
   },
@@ -142,10 +151,11 @@ export const markets = {
     "name": "Latvia",
     "rate": 21,
     "from": "2012-07-01",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "currency": "EUR",
     "note": "Confirm standard PVN treatment. Check special domestic reverse charges.",
     "sources": [
+      "https://www.vid.gov.lv/en/value-added-tax",
       "https://www.vid.gov.lv/lv/pievienotas-vertibas-nodokla-likmes",
       "https://www.saeima.lv/lv/aktualitates/19734-saeima-samazina-pievienotas-vertibas-nodokla-un-iedzivotaju-ienakuma-nodokla-likmes/"
     ]
@@ -154,10 +164,11 @@ export const markets = {
     "name": "Lithuania",
     "rate": 21,
     "from": "2009-09-01",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "currency": "EUR",
     "note": "Confirm PVM classification and reduced-rate effective dates.",
     "sources": [
+      "https://finmin.lrv.lt/en/competence-areas/taxation/main-taxes/value-added-tax/",
       "https://www.vmi.lt/evmi/pridetines-vertes-mokestis2?inheritRedirect=true",
       "https://e-seimas.lrs.lt/rs/legalact/TAD/TAIS.365977/"
     ]
@@ -168,8 +179,9 @@ export const markets = {
     "currency": "EUR",
     "note": "Check euro transition and prior BGN credit notes.",
     "from": "2026-07-13",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "sources": [
+      "https://nra.bg/wps/portal/nra/taxes/dds-v-balgariya/dds-bulgaria/",
       "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/",
       "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.pr260101~c830245e42.en.html"
     ]
@@ -178,10 +190,11 @@ export const markets = {
     "name": "Croatia",
     "rate": 25,
     "currency": "EUR",
-    "note": "Check reduced tourism and accommodation categories.",
+    "note": "Check reduced tourism and accommodation categories. Review temporary energy relief through March 2027 separately.",
     "from": "2026-07-13",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "sources": [
+      "https://investcroatia.gov.hr/porezni-sustav/",
       "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/"
     ]
   },
@@ -189,10 +202,11 @@ export const markets = {
     "name": "Cyprus",
     "rate": 19,
     "currency": "EUR",
-    "note": "Confirm VAT territory and property treatment.",
+    "note": "Confirm VAT territory and property treatment. Current reference corroborated by Customs for imports. Confirm domestic and service treatment.",
     "from": "2026-07-13",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "sources": [
+      "https://www.mof.gov.cy/mof/customs/customs.nsf/All/A6D69566FE652E09C2258663002B4176",
       "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/"
     ]
   },
@@ -202,8 +216,9 @@ export const markets = {
     "currency": "CZK",
     "note": "Confirm domestic reverse charge and tax point.",
     "from": "2026-07-13",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "sources": [
+      "https://portal.gov.cz/en/informace/general-rules-and-vat-rates-INF-205",
       "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/"
     ]
   },
@@ -213,8 +228,9 @@ export const markets = {
     "currency": "EUR",
     "note": "Check island relief and Greek EL VAT identifiers.",
     "from": "2026-07-13",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "sources": [
+      "https://www.aade.gr/en/services-information/useful-guides/commencement-business-activity/basic-vat-rates",
       "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/"
     ]
   },
@@ -235,8 +251,9 @@ export const markets = {
     "currency": "EUR",
     "note": "Exclude intermediate and super-reduced categories.",
     "from": "2026-07-13",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "sources": [
+      "https://pfi.public.lu/fr/citoyen/tva/taux-tva.html",
       "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/"
     ]
   },
@@ -246,8 +263,9 @@ export const markets = {
     "currency": "EUR",
     "note": "Verify registration regime and special categories.",
     "from": "2026-07-13",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "sources": [
+      "https://mtca.gov.mt/business-tax/vat1/vat-compliance/vat-rates",
       "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/"
     ]
   },
@@ -268,8 +286,9 @@ export const markets = {
     "currency": "EUR",
     "note": "Check classification against national reduced-rate schedules.",
     "from": "2026-07-13",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "sources": [
+      "https://nove.slovensko.sk/en/life-events/finance/value-added-tax",
       "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/",
       "https://www.financnasprava.sk/sk/podnikatelia/dane/dan-z-pridanej-hodnoty/sadzby-dane/"
     ]
@@ -280,8 +299,9 @@ export const markets = {
     "currency": "EUR",
     "note": "Check reduced rates and property treatment.",
     "from": "2026-07-13",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "sources": [
+      "https://www.fu.gov.si/en/taxes_and_other_duties/areas_of_work/value_added_tax_vat/",
       "https://europa.eu/youreurope/business/finance-and-tax/vat/vat-rules-rates/"
     ]
   },
@@ -313,8 +333,9 @@ export const markets = {
     "currency": "ZAR",
     "note": "Check vendor registration, zero-rated supplies and imported services.",
     "from": "2026-02-25",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "sources": [
+      "https://www.sars.gov.za/types-of-tax/value-added-tax/",
       "https://www.sars.gov.za/tax-rates/other-taxes/"
     ]
   },
@@ -324,7 +345,7 @@ export const markets = {
     "currency": "MUR",
     "note": "Check registration, zero-rating and imported services.",
     "from": "2026-01-01",
-    "through": "2026-12-31",
+    "through": "2027-01-02",
     "sources": [
       "https://mra.mu/index.php/taxes-duties/overview-of-taxes"
     ]

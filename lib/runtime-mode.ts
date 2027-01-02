@@ -70,7 +70,9 @@ export function runtimeReadiness(): RuntimeReadiness {
   const blockers: string[] = [];
 
   if (realDataMode) {
-    blockers.push('HOST_MIGRATION_AND_SCANNER_SIGNOFF_REQUIRED');
+    // Prelaunch deployment has no customer records to migrate. Do not enable
+    // production on configuration alone before operational controls are verified.
+    blockers.push('HOST_RECOVERY_AND_SCHEDULED_RETENTION_SIGNOFF_REQUIRED');
     if (!hostAuthServerReady) blockers.push('HOST_AUTH_SERVER_NOT_CONFIGURED');
     if (!hostAuthClientReady) blockers.push('HOST_AUTH_CLIENT_NOT_CONFIGURED');
     if (!localStoreLedgerConfigured) blockers.push('HOST_LEDGER_NOT_CONFIGURED');

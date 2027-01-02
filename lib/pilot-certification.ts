@@ -55,7 +55,7 @@ async function infrastructureGate(runId:string){
  }finally{await ref.remove();await file.delete()}
 }
 async function publicRulesGate(id:string){return gate('host_isolation','Host isolation','BLOCKED','Host permission and restore sign-off required')}
-async function authGate(id:string){return gate('identity_migration','Account migration','BLOCKED','Require reconciled offline identity export and revocation test')}
+async function authGate(id:string){return gate('identity_recovery','Account recovery','BLOCKED','Verify production email delivery, reset and session revocation under the production origin')}
 async function tenancyGate(runId: string) {
   const db = realtimeDatabase();
   const orgA = `cert_org_a_${runId}`;
