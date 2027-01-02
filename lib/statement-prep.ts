@@ -5,7 +5,7 @@ import {rateEvidence,marketFor, reviewJournal} from './eu-market-review';
 import { parseAmountToCents, parseBankStatementCsv, type IntakeResult } from './statement-intake';
 import { applyAccountingAdjustments } from './statement-accounting';
 import { buildRulePack, categoriseAll, type CategorySuggestion, type LearnedRule, type VatTreatment } from './categorisation-engine';
-import { unreconciledIds, type LedgerLine } from './reconciliation';
+import { ledgerOnlyLines, unreconciledIds, type LedgerLine } from './reconciliation';
 import { isKnownJurisdiction, JURISDICTIONS, normaliseJurisdiction } from './jurisdictions';
 import { buildReviewPack, renderEntriesCsv, renderReviewPackMarkdown, type ReviewPack } from './review-pack';
 
@@ -153,6 +153,11 @@ export function prepareStatementReview(request: StatementPrepRequest, generatedA
   });
   if (profile) pack.limitations.push(...countryNotes);
   const balanceResult=balanceReview(transactions,jurisdictionInput,currencyInput,pack.period,request.evidence_csv,request.state,intake.rejected.length,request.tax_decision,request.local_evidence,csv,openingBalance,closingBalance);
+  if(extras.ledger_lines && (ledgerOnlyLines(transactions,extras.ledger_lines).length||unreconciledIds(transactions,extras.ledger_lines).length)){
+    balanceResult.balanced=false;
+    balanceResult.holds.push('Missing or ambiguous ledger allocation');
+    balanceResult.proposed_csv='';
+  }
   pack.limitations.push(balanceResult.balanced?'Statement and journal controls passed. Tax review is separate.':'Unverified statement. '+balanceResult.holds.slice(0,5).join('; '));
   pack.pack_hash=crypto.createHash('sha256').update(canonicalJson([pack.pack_hash,request,balanceResult])).digest('hex');
   return {

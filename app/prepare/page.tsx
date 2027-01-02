@@ -15,6 +15,7 @@ type Exception = {
 };
 type PrepareResponse = {
   error?: string;
+  record?:{pack_id:string};
   markdown: string;
   entries_csv: string;
   balance:{balanced:boolean;taxReviewed:boolean;holds:string[];tax_review:string[];proposed_csv:string;links:{id:string;row:number;currency:string;minor:number;date:string}[]};
@@ -92,7 +93,8 @@ export default function PreparePage() {
     setError('');
     setResult(null);
     try {
-      const response = await fetch('/api/review-pack', {
+      const save=(event.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='save';
+      const response = await fetch(save?'/api/review-packs':'/api/review-pack', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -132,7 +134,7 @@ export default function PreparePage() {
       <section className="pr-body">
         <h1>Prepare your books for the accountant</h1>
         <p className="pr-lead">
-          Upload a bank statement (CSV). Nothing is posted, approved or stored.
+          Preview a CSV without saving. Choose Save for review to store a version for a separate approver. Nothing is posted.
         </p>
 
         <form className="pr-form" onSubmit={submit}>
@@ -182,7 +184,9 @@ export default function PreparePage() {
           <textarea rows={6} value={evidence} onChange={e=>setEvidence(e.target.value)} placeholder="type,link,currency,minor,closing,count,reference,date,numerator,denominator"/></label>
           <details><summary>Match rows and payouts</summary><p>Prepare once for IDs. Use one statement row per currency with opening, closing, count, source and closing date. Use the ID for each sale, refund, chargeback, fee, transfer, tax, expense, rounding or payroll allocation. Use signed minor units and unique evidence references. For FX use the base code as link, amount 0 and a dated numerator and denominator. Pair transfers with a common reference prefix before a colon.</p></details>
           <button className="pr-button" type="submit" disabled={busy || !csvText}>{busy ? 'Preparing…' : 'Prepare review pack'}</button>
+          <button type="submit" value="save" className="pr-button pr-secondary" disabled={busy||!companyId||!csvText||!evidence}>Save for review</button>
         </form>
+        {result?.record&&<p>Saved version {result.record.pack_id}. <Link href="/packs">Open saved packs</Link> with the same company ID.</p>
         {result?.balance&&<section><h2>{result.balance.balanced?'Statement controls passed':'Statement needs review'}</h2>
         <p>{result.balance.tax_review.join(' · ')}</p>
         <p>{result.balance.holds.slice(0,12).join(' · ')}</p>

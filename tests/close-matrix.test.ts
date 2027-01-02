@@ -91,3 +91,17 @@ test('hold overprecision, mismatched controls and first-row currency labels',()=
  assert.match(r.markdown,/Money in: 0.00 CHF/);
  assert.equal(r.balance.balanced,false);
 });
+
+test('ledger ambiguity and foreign rounding prevent approval without changing original inputs',()=>{
+ const req=fixture('US');
+ const tx=parseBankStatementCsv(req.csv_text).transactions;
+ const lines=tx.map((t,i)=>({date:t.date,amount_cents:t.amount_cents,currency:t.currency,ledger_id:'ledger-'+i}));
+ assert.equal(prepareStatementReview(req,1,{ledger_lines:lines}).balance.balanced,true);
+ const extra=[...lines,{...lines[0],ledger_id:'duplicate'}];
+ assert.equal(prepareStatementReview(req,1,{ledger_lines:extra}).balance.balanced,false);
+ const [a,b]=prepareStatementReview(req).balance.links;
+ const replacement=['fee,'+b.id+',EUR,-1,,,small-a,2026-10-12,,','fee,'+b.id+',EUR,-99,,,small-b,2026-10-12,,'].join('\n');
+ const changed=req.evidence_csv.replace(/fee,tx_[a-z0-9]+,EUR,-100.*$/,replacement);
+ assert.match(prepareStatementReview({...req,evidence_csv:changed}).balance.holds.join(','),/rounding/);
+ assert.equal(a.minor,9300);
+});

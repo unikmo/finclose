@@ -48,6 +48,9 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   try {
     const caller = await authorisePackCall(req, req.nextUrl.searchParams.get('company_id'), 'VIEWER');
     const loaded = await getPack(await packStore(), ctx.params.packId, caller.company_id);
+    if(req.nextUrl.searchParams.get('format')==='approved_csv'){
+      return new NextResponse(approvedJournal(loaded),{headers:{...NO_STORE,'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="approved-journal.csv"'}});
+    }
     if (req.nextUrl.searchParams.get('format') === 'journal_csv') {
       return new NextResponse(journalCsv(buildJournal(loaded.result.pack, await accountMapFor(loaded))), { headers: { ...NO_STORE, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="proposed-journal.csv"' } });
     }

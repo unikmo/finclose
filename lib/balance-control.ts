@@ -34,6 +34,7 @@ export function balanceReview(tx:NormalisedBankTransaction[],country:string,base
  const holds=new Set<string>(),tax=new Set<string>(),lines:string[][]=[];
  const controls=new Map<string,Row>(),pieces=new Map<string,Row[]>(),fx=new Map<string,Row>();
  const transfers=new Map<string,bigint[]>(),seen=new Set<string>();
+ if(!tx.length)holds.add('No statement transactions');
  const scope=country==='US'&&typeof state==='string'&&Object.hasOwn(states,state)?state:'';
  const profile=marketFor(country);
  const sources=scope?[states[scope].url]:profile?.sources||taxSources[country]||[];
@@ -140,6 +141,8 @@ export function balanceReview(tx:NormalisedBankTransaction[],country:string,base
  const header='transaction,date,currency,account,debit_minor,credit_minor,base,base_debit_minor,base_credit_minor,evidence,fx_source,numerator,denominator';
  const serial=(map:Map<string,bigint>)=>Object.fromEntries([...map].map(([k,v])=>[k,String(v)]));
  return {balanced:holds.size===0,holds:[...holds],tax_review:[...tax],sources,state:scope,
+  review_reference:typeof taxDecision==='string'?taxDecision.slice(0,126):'',
+  local_references:scope&&localReady?Object.fromEntries(Object.entries(local as Record<string,unknown>).filter(([k])=>['locality','source','from','to','nexus','taxability','marketplace','exemption','remittance'].includes(k)).map(([k,v])=>[k,String(v)])):{},
   taxReviewed:localReady&&sources.length>0&&typeof taxDecision==='string'&&safe(taxDecision),
   category_minor:serial(totals),translated_minor:serial(baseTotals),
   links:tx.map(t=>({id:t.transaction_id,row:t.source_row,date:t.date,currency:t.currency,minor:t.amount_cents})),
